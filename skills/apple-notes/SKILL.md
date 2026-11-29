@@ -7,6 +7,11 @@ description: "Create, view, edit, delete, search, move, or export Apple Notes vi
 
 Use `memo notes` to manage Apple Notes directly from the terminal. Create, view, edit, delete, search, move notes between folders, and export to HTML/Markdown.
 
+Before reading or triaging notes, load the workspace's Notes policy where available.
+Use a guarded reader rather than bulk body exports: a standalone case-insensitive
+`#keep` in the title or on its own body line excludes a note from agent work.
+Only an explicit user request for that exact protected note overrides the skip.
+
 Setup
 
 * Preferred install: a shell wrapper around `uvx --from git+https://github.com/antoniorodr/memo memo`
@@ -36,17 +41,10 @@ Edit / Delete / Move / Export
 
 ## osascript primitives (canonical mechanics)
 
-Bulk-read every note body in a folder (memo's list truncates titles):
-
-```bash
-osascript -e 'tell application "Notes"
-  set out to ""
-  repeat with n in notes of folder "Notes" of account "iCloud"
-    set out to out & "=====NOTE=====" & linefeed & (name of n) & linefeed & (plaintext of n) & linefeed
-  end repeat
-  return out
-end tell'
-```
+For inbox triage, use the workspace's guarded per-note reader. Check titles
+before body access, withhold bodies containing a standalone `#keep` line, and
+reconcile existing captures before acting. Avoid bulk body exports, which expose
+protected notes before their markers can be checked.
 
 Creation date of a note (for backdating retroactive entries):
 
