@@ -1,77 +1,88 @@
 ---
 name: discounts
-description: Use when the user is about to buy something and wants it cheaper - "find a discount", "promo code for X", "any deals on this", "can I get this cheaper", "student discount", "price check" - or links/names an item and wants the best legitimate price first. Covers new, open-box, refurbished, used, and local markets, and TICKETS (concerts, shows, sports, festivals, club nights) including presale and promoter codes.
+description: Use when the user is about to buy something and wants it cheaper - "find a discount", "promo code for X", "any deals on this", "student discount", "price check", or links/names an item and wants the best legitimate price. Also for new, open-box, refurbished, used, local-market, and ticket deals or presale codes.
 ---
 
 # Discounts
 
-Given something the user wants to buy (link or name), find the cheapest legitimate way to buy it, verify codes end-to-end in a real cart, and report ranked options.
+Find legitimate offers for the exact purchase. Search broadly, investigate viable matches deeply, and compare required spend.
 
-**Anything driven in the browser (visiting sites, carts, checkout) goes through the** **`chrome-control`** **skill - load it before the first browser action.** Plain lookups may use WebSearch/WebFetch; the moment a site needs real interaction, it's chrome-control.
+Browser work uses **chrome-control**, loaded before the first browser action. Plain discovery may use web search/fetch. A fetch failure escalates to the real browser.
 
-## Hard rules
+## Guardrails
 
-* **Never complete a purchase.** Drive checkout only up to the payment-details step: no card numbers, no PayPal/Apple Pay, no saved-payment autofill, never click "Place order". Stop there and report.
-* **A code is VERIFIED only if you watched it apply**: exact item in cart on that vendor's site, code accepted, order summary shows the reduced total.
-* **A PRICE is VERIFIED only if you watched it on the final payment screen** - the last page before payment details are required (e.g. `ra.co/shop/order-payment`, Eventbrite's order review, StubHub's checkout). This applies to EVERY option you rank, not just ones carrying a code. A listing page's "all-in", "incl. fees", or "no hidden fees" badge is a marketing claim, not a verified total - sites add order-processing fees, per-ticket delivery fees, card surcharges, and sales tax at the last step. An unconfirmed price is reported as **unverified**, never as the number.
-* Codes that fail in-cart are discarded silently - never report a dead code.
-* **Sketchy listings are omitted entirely** (criteria below) - not shown with a warning. The one exception: if the user themselves pointed at the listing, say in one line that it's excluded and why, so silence doesn't read as having missed it.
-* **Blocked is not absent.** A 403, a captcha, an empty WebFetch, or a search that surfaces nothing is never evidence that a platform lacks the item - it usually means the site blocks automated fetches. Escalate to `chrome-control` and confirm in the real browser before reporting any platform as "not listed". Report "checked in browser: nothing" and "blocked, unchecked" as different outcomes, never as the same one. If the real browser ALSO fails (hard bot wall, Cloudflare interstitial), that is not a resting state - paste the URL to the user and ask them to read the price off it.
-* **Don't create accounts, join newsletters, or submit identity-verification forms** (SheerID, id.me document upload) on the user's behalf. Using their already-saved Chrome logins to browse a gated discount site IS fine - and if a login wall or 2FA blocks you, ask them to log in and then continue. Prefer guest checkout for the actual purchase.
+- **Never complete a purchase.** Stop at payment details. Never enter card numbers, invoke wallets, trigger saved-payment autofill, or click a purchase/confirm/pay button. Do not bid, contact sellers, negotiate, or arrange pickup without explicit instructions.
+- Use existing signed-in sessions where available. Do not create accounts, enroll in memberships/subscriptions, follow shops, join newsletters, or submit identity-verification forms. Gated offers stay conditional; ask for the necessary login or human step when useful.
+- **Blocked is not absent.** A 403, CAPTCHA, empty fetch, broken search route, or rendering shell proves nothing about inventory. Check the real site in the browser, distinguish explicit no-results from partial inspection, and record concrete barriers. If the browser is blocked too, send the URL and ask the user to check the offer; continue independent research.
+- Failed codes are discarded silently. A code gated before validation is **unverified**, not failed. Never invent an address, eligibility, shipping, tax, or a zero for an unknown fee.
+- Use the evidence labels below. A confirmed coupon, official store, or displayed checkout estimate does not establish a confirmed final total.
 
 ## Workflow
 
-1. **Pin down exactly what's being bought**: brand, model, size/color/config, condition ceiling (new, open-box, used, or any), delivery deadline or pickup radius, and the reference price (brand site + Amazon, effective = item + shipping + tax). Every option is measured against the cheapest mainstream new price. For tickets, see the Tickets section - the unit and the reference price work differently.
+### 1. Fix the purchase unit
 
-2. **Sweep channels for EVERY vendor being compared**, including the direct provider, reseller, marketplace, and any alternative added during research. A comparison expands the discount search to each vendor; checking codes only for the vendor in the original request is incomplete. Repeat this step when a new vendor enters the comparison. (Parallel subagents where independent.) **Every sub-researcher gets the "blocked is not absent" rule in its prompt, and is told to report raw outcomes - "403", "captcha", "empty result" - and NEVER to conclude a platform lacks the item.** A subagent's "X does not appear to list this event" is not a finding; treat it as unchecked and open X yourself.
-   * **Promo codes**: web search `"<brand> promo code" 2026`, RetailMeNot, [Dealhack](https://dealhack.com/), Slickdeals threads, `site:reddit.com <brand> promo OR discount code` (brand subreddit, r/frugal, r/deals).
-   * **Student / affinity discounts**: search `<brand> student discount`; check StudentBeans, UNiDAYS, id.me (student / military / nurse / first-responder), SheerID-gated brand pages. the user has saved logins in Chrome for these - use them to browse the gated offer and reveal the actual code; ask them to log in if you hit a wall. If the code can't be revealed, report availability + percentage as unverified.
-   * **Cross-listings at other retailers**: Amazon new (the retail benchmark), Amazon Warehouse/Used, then the category table below. Check camelcamelcamel/Keepa price history where available. Exact same SKU or an explicitly equivalent configuration only.
-   * **Brand's own cheaper channels**: site sale/outlet section, official brand eBay outlet store (many brands run one), refurb page.
-   * **Second-hand marketplaces**: use the core and category-specific sweep below. Search eBay, Facebook Marketplace, OfferUp, Craigslist, Mercari, Poshmark, Depop, Vinted, Grailed, and Nextdoor where they plausibly carry the item. NWT/NWB or clearly described used condition is preferred. Vet per legitimacy rules below.
-   * **Open-box and refurbished channels**: manufacturer refurb/outlet, Best Buy Open Box, Back Market, Woot, Walmart Restored, Newegg Refurbished, and Swappa for eligible electronics.
-   * **Socials**: the brand's (or artist's/venue's) Instagram - bio link, recent posts, story highlights - plus their email list. Codes live there that never reach coupon sites.
-   * **Cashback layers**: Rakuten / Capital One Shopping rates - report as "stackable \~X% cashback", don't sign up.
+Resolve exact model/SKU, generation, size/color/configuration, quantity, condition ceiling, destination, deadline, and pickup radius. Infer what the link already specifies; ask only for missing facts that affect the choice. Keep different colors, bundles, conditions, and local pickup as explicit alternatives.
 
-3. **Coverage gate, before ranking or declaring the search complete:** keep a vendor-by-channel checklist in the task notes. Each vendor needs an outcome for official offers; coupon sources (including Dealhack); Student Beans and UNiDAYS; other relevant affinity programs; app/new-customer/member offers; cashback; and applicable social/promoter offers. Record each as checked with a source URL and observed offer/terms or no-offer result, blocked with the concrete barrier, or not applicable with a concrete reason. A search snippet alone does not verify terms or redemption. Search each vendor's student offers even when student eligibility is unknown; disclose the eligibility requirement instead of silently skipping the channel. A checked box for one vendor never covers another. Inspect offer terms for geography, travel/event dates and blackout dates, passenger/item limits, app-only redemption, fees excluded, and stacking restrictions. Compare final combined and split-order totals whenever discount eligibility differs across items, passengers, or travel legs, accounting for extra fees, fare changes, and lost bundle/round-trip savings. For transport, hold departures, stops, passenger count, baggage, and fare conditions constant or disclose differences.
+**Record listing unit, contents per unit, cart quantity, and total physical quantity before comparing prices.** Inspect selected options and the active bulk tier, not just the title or largest price. “Each” refers to the seller's sale unit, which may itself be a pack. Cross-check the item subtotal against unit price × cart quantity before shipping/tax. Show required spend beside any derived per-item price.
 
-   **Stop conditions:** finding a cheaper direct price, testing many generic codes, or having little time does not satisfy this gate. If a relevant channel is blocked or unchecked, name the gap and qualify the conclusion; never call the search complete or exhaustive, or the result the cheapest possible. An advertised percentage is an unverified opportunity until tested in the exact checkout.
+Example: a 2-pack is $34 each for Buy 1, or $30.60 each for Buy 2. One listing unit buys two pairs for $34; two listing units buy four pairs for $61.20. The $30.60 tier is not the price of one pair or one pack bought alone. If title, selected option, photos, and cart disagree, resolve it before recommending.
 
-4. **Verify**: run the checkout protocol on every option you intend to report - each surviving code AND each vendor whose price you plan to rank. An option nobody drove to the payment screen cannot hold the top spot.
+### 2. Discover sellers, then screen candidates
 
-5. **Report** in-chat (format below). While sweeping, capture anything worth knowing about the thing itself - recalls, common defects, an imminent new model, seasonal price drops, a clearly better alternative at the same price.
+Start with the brand's **authorized-retailer page**, official outlet/refurbished channels, and official marketplace/social storefronts linked by the brand. Then check mainstream new retail, Google Shopping and relevant category/region channels below. Aggregators are leads; verify the selected listing at its seller. Establish the cheapest credible mainstream new reference for the exact configuration, including Amazon only when the actual seller qualifies. Do not use MSRP, a crossed-out price, or a random third party as the reference. Until delivered totals are confirmed, label the reference provisional. Check Keepa/camelcamelcamel history when a matching ASIN is available.
 
-## Physical-goods marketplace sweep
+On Amazon, eBay, Walmart Marketplace, Target Plus, TikTok Shop and similar platforms, read the actual **sold-by** merchant. A branded banner, fulfillment badge, or platform name is not proof of brand ownership or authorization. Confirm official stores from the brand's own site or other authoritative brand evidence.
 
-For physical goods, "search everywhere" means checking every relevant channel below, not blindly opening unrelated marketplaces. When the user asks for a broad search, do not stop at the first cheap listing: sweep the core rows and the category rows that plausibly carry the item. Search each platform's own UI in Chrome so hidden or local inventory is not mistaken for no inventory. Use the saved delivery location when available; record shipping, taxes, pickup distance, and arrival date separately.
+Keep a discovery record per seller: URL, exact match/alternative/mismatch, stock, sale unit, condition, seller identity, displayed price, and access outcome. **Reject sold-out, mismatched, sketchy, or non-deliverable offers before deep coupon research.** They need the reason recorded, not a full student/cashback checklist. Reopen one only if a verified offer or acceptable substitute makes it viable.
 
-| Channel | Check |
-| --- | --- |
-| New retail benchmark | Brand site, Amazon new from Amazon/brand or a reputable seller, Walmart, Target, Costco, Google Shopping, and the category's specialist retailers. Do not use Amazon Warehouse, Used, or a random third-party offer as the retail benchmark. |
-| Large resale markets | eBay, Facebook Marketplace, OfferUp, Craigslist, Mercari, Poshmark, Depop, Vinted, Grailed, Nextdoor |
-| Open-box/refurbished | Amazon Warehouse/Used, manufacturer refurb, Best Buy Open Box, Back Market, Woot, Walmart Restored, Newegg Refurbished, Swappa |
-| Bikes, sports, and outdoor gear | Pinkbike BuySell, SidelineSwap, Geartrade, REI Used Gear, Play It Again Sports, local bike or sporting-goods shops |
-| Apparel and luxury | The RealReal, Vestiaire Collective, ThredUp, Kidizen, Grailed, Poshmark, Depop, Vinted |
-| Music gear | Reverb, Guitar Center Used, eBay, Facebook Marketplace, Craigslist |
-| Collectibles and specialty goods | Whatnot, Etsy vintage, ShopGoodwill, GoodwillFinds, HiBid, Mercari, eBay, and the item's specialist marketplace |
+For a normal price check, prioritize official sellers and the most plausible category channels. For an explicit broad sweep, search every relevant core/category channel in its own browser UI; retry useful SKU abbreviations or bundle variants. Adapt to the destination market. Do not open unrelated retailers solely to fill a checklist. Record partial catalogs, inaccessible local inventory and arrival/pickup timing honestly.
 
-Search the exact model or part number plus size, color, generation, and compatibility terms. Retry with common abbreviations, misspellings, and bundled or unbundled versions. For local listings, include distance and pickup timing and do not message, negotiate, or arrange a meeting unless the user explicitly asks.
+Parallel researchers may discover and screen independent channels in isolated browser tabs/groups. Give each the exact purchase unit, destination, seller criteria, evidence labels, and **blocked-is-not-absent** rule. Require raw outcomes and source URLs, never inferred absence. Coordinate checkouts serially.
 
-Keep new, open-box/refurbished, shipped used, and local pickup as separate comparison rows. A local listing with no cart cannot have a verified all-in total; mark its posted price and availability as **unverified** even when the listing is real.
+### 3. Research discounts for every viable vendor
 
-## Vendors that often beat the brand site
+A new viable vendor gets its own offer sweep. Reuse a vendor's observed terms across listings, but verify each cart's eligibility. Keep this vendor-by-channel checklist in task notes:
 
-| Category               | Check                                                                       |
-| ---------------------- | --------------------------------------------------------------------------- |
-| Outdoor / hiking / ski | REI + REI Outlet, Backcountry, Steep & Cheap, Moosejaw, evo, Sierra, Dick's |
-| Tech / electronics     | Best Buy, B\&H, Adorama, Micro Center, Newegg, Costco, Woot, Target         |
-| Fashion / streetwear   | Nordstrom + Rack, SSENSE, END., ASOS, Zappos (shoes), Foot Locker           |
-| Sneakers / hyped goods | StockX, GOAT, eBay Authenticity Guarantee (platform-authenticated = fine)   |
-| Home / kitchen         | Costco, Target, Wayfair, Sur La Table, Williams Sonoma sale                 |
-| Beauty                 | Sephora, Ulta, Dermstore                                                    |
-| Fitness gear           | Rogue, Dick's, Titan, Amazon                                                |
-| Tickets                | see the Tickets section - different comparison unit                         |
-| Anything               | Amazon, Walmart, Target, Costco, eBay, Google Shopping tab                  |
+| Channel | Required check |
+|---|---|
+| Official | Product/cart coupons, sale/outlet/refurbished prices, bundle tiers, shipping threshold, return costs, restocking fees, warranty transfer/original-purchaser/receipt requirements and authorization. Read who accepts returns, the window, worn/opened-item rules, and whether resale/retailer purchases lose the brand guarantee |
+| Coupon/deal sources | Search `<vendor> promo code <current year>`; check Dealhack, RetailMeNot, Slickdeals and relevant Reddit threads. Treat aggregator claims as leads, then cart-test promising codes |
+| Student/affinity | Search even when eligibility is unknown; check Student Beans, UNiDAYS, ID.me and applicable SheerID/brand programs. Distinguish a student discount from generic cashback. Reveal existing-account offers when accessible; no enrollment or document submission |
+| App/new customer/member | Existing membership perks, app-only/new-user offers, clip-to-apply coupons and newsletter/referral offers. State eligibility and any extra purchase/recurring commitment; do not sign up to unlock it |
+| Social/official storefront | Brand-linked TikTok Shop, Shop app storefront, Instagram bio/posts/highlights, live/creator offers, and existing newsletter offers when accessible. Confirm exact seller and SKU before testing |
+| Cashback/payment offers | Rakuten, TopCashback, Capital One Shopping, ID.me and relevant regional portals; existing card-linked offers if accessible. Distinguish new/returning customers, eligible category, cap, coupon exclusions, payout form, and activation requirement |
+
+Each cell records **checked** with URL and observed terms/no offer, **blocked** with barrier, or **not applicable** with a reason. A snippet alone does not confirm terms. Social-shop promotions may combine seller/platform/shipping coupons: inspect current stacking rules, minimum spend, maximum savings, region, expiry, app/live-only redemption and account eligibility; confirm the combination in checkout. Never assume a headline percentage applies to the whole order.
+
+Compare combined and split orders when eligibility differs across items/passengers/legs, including extra shipping/fees and lost bundle/round-trip savings. Hold transport departure, stops, baggage, passenger count and fare conditions constant or disclose differences.
+
+Cashback, rewards earned later, and gift-card rebates stay **separate from checkout totals**. Do not add competing portals together or presume tracking/payout. Existing store credit/gift-card balance is the user's money, not a discount.
+
+### 4. Verify contenders and finish the coverage gate
+
+Use the checkout protocol for the strongest exact candidates and every option presented as having a confirmed final total. An unavailable/gated candidate may still be reported as an explicitly unverified lead. Complete offer checks for every viable vendor actually compared; screened-out sellers need only their screening outcome.
+
+Stop widening discovery after the requested relevant channels have outcomes and further searches produce duplicates or mismatches; finish outstanding viable-candidate checks. A cheaper direct price, many generic code attempts, or time pressure alone does not finish coverage. If access prevents completion, deliver the useful findings with named gaps and qualified conclusions. Never call a partial sweep exhaustive or the cheapest possible. Capture material defects/recalls, imminent models or buying-timing evidence when encountered, without starting unrelated research.
+
+## Physical-goods channels
+
+These are category-dependent starting points, not a mandatory tour of every store. Discover brand-authorized specialists first; verify current operation, stock, region and seller rather than assuming a listed channel carries the item.
+
+| Channel | Examples |
+|---|---|
+| Mainstream new/discovery | Brand, authorized retailers, Amazon, Walmart, Target, Costco, Sam's Club, BJ's; Google Shopping and regional comparison engines for discovery |
+| Official social/marketplace shops | Brand-confirmed TikTok Shop and Shop app storefronts; official Amazon/eBay/Walmart stores. Check platform-funded and seller-funded coupons separately |
+| General resale/local | eBay, Facebook Marketplace, OfferUp, Craigslist, Mercari, Poshmark, Depop, Vinted, Grailed, Nextdoor; regional equivalents such as Kijiji, Gumtree, Kleinanzeigen or Leboncoin when relevant |
+| Open-box/refurbished | Manufacturer-certified refurb and outlets (e.g. Apple, Dell, Lenovo), Amazon Resale/Used, Best Buy Open Box, Back Market, Woot, Walmart Restored, Newegg Refurbished, Swappa for eligible electronics |
+| Outdoor/fitness/bikes | REI + Outlet + Re/Supply (check in-store/member access), Backcountry + Steep & Cheap, evo, Sierra, Dick's, Academy, Scheels, Decathlon; Pinkbike BuySell, SidelineSwap, Geartrade, Play It Again Sports; Rogue/Titan for fitness equipment |
+| Tech | Best Buy, B&H, Adorama, Micro Center, Newegg, Costco, Woot, manufacturer education/outlet stores |
+| Apparel/shoes/luxury | Nordstrom + Rack, Macy's, Bloomingdale's, SSENSE, END., ASOS, Zappos, 6pm, DSW, Foot Locker; The RealReal, Vestiaire Collective, ThredUp where category/size fits; StockX, GOAT and eBay-authenticated listings for eligible goods |
+| Home/tools/kitchen | Wayfair, IKEA As-is, Williams Sonoma sale, Sur La Table, Home Depot, Lowe's, Harbor Freight, Costco, Target; compare freight, local pickup and return costs |
+| Beauty | Authorized brand stockists, Sephora, Ulta, Dermstore, regional authorized pharmacies; scrutinize provenance and opened-item rules |
+| Music | Reverb, Guitar Center Used, eBay, Facebook Marketplace, Craigslist |
+| Collectibles/specialty | Whatnot, Etsy vintage, ShopGoodwill, GoodwillFinds, HiBid and specialist marketplaces; buyer fees, shipping, provenance and auction terms matter |
+
+Use saved delivery location only when it matches the task. Verify local radius actually changed; an ignored location filter is a coverage gap. Local listings without checkout have **unverified final totals**, even when price and availability are observed. Keep new, refurbished/open-box, shipped used, and pickup options separate.
 
 ## Tickets
 
@@ -79,13 +90,13 @@ Same workflow, but the comparison unit is **a specific seat (section + row) or G
 
 **Quantity is part of the unit.** Set the site's quantity filter to the number the user needs before reading any price - listings and per-ticket prices change with it, and pairs that can't split will vanish or appear. Report fees-in **per ticket**, with the all-in total for the full quantity beside it.
 
-**One event usually has SEVERAL primaries, at different prices.** The promoter splits inventory across ticketers - the venue's Eventbrite, RA Tickets, DICE, Tixr, Shotgun - each with its own tier ladder and its own fee, routinely \$10-15 apart for the same GA admission. Never stop at the ticketer the venue's own page links to; that link is the promoter's default, not the cheapest. Check every primary in the table before pricing anything.
+**An event may have several primaries at different prices.** Promoters split inventory across ticketers, each with its own tiers and fees. Check the primary platforms below for the exact event; the venue's default link alone does not establish the cheapest primary.
 
 **The reference price is the cheapest fees-in price across ALL primaries**, or face value if the event is sold out on every one. That's what "saves \$Z" is measured against.
 
 **Check whether the user already owns tickets** before recommending a purchase. A logged-in platform page says so outright ("you have purchased tickets to this event") - lead with that instead of pricing them a duplicate.
 
-**Compare fees-in totals only, and get every one of them from the payment screen.** SeatGeek, StubHub, and Vivid Seats display pre-fee prices by default; TickPick claims all-in. Toggling "all-in pricing" is a starting point, never the answer - drive each contender all the way to the final payment page and read the total there. A "cheaper" listing routinely loses by 25-35% once fees land, and the last screen is the only place the real number appears.
+**Rank tickets by final fees-in totals.** Advertised prices stay in separate unverified leads until checkout confirms all charges for the selected quantity.
 
 Sweep in this order:
 
@@ -93,9 +104,9 @@ Sweep in this order:
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Official primary           | Ticketmaster / Live Nation, AXS, DICE, Eventbrite, **RA Tickets (ra.co)**, Tixr, Shotgun, Posh, **the venue's own box office**        | Each holds its own allocation at its own price - check them ALL, not just the one the venue links. Box office often sells fee-free |
 | Official face-value resale | Ticketmaster Verified Resale, AXS Official Resale, DICE waiting list, RA resale queue, Eventbrite native resale, TicketSwap, Twickets | Safest tier and frequently the cheapest - capped at or near face value, transfers through the official app                         |
-| Resale marketplaces        | TickPick (no buyer fees), SeatGeek, StubHub, Vivid Seats, Gametime, Tixel, Lyte                                                       | Same seat is routinely cross-listed at different prices; check the same section+row across all of them                             |
+| Resale marketplaces        | TickPick, SeatGeek, StubHub, Vivid Seats, Gametime, Tixel, Lyte                                                       | Same seat is routinely cross-listed at different prices; check the same section+row across all of them                             |
 | Broker aggregators | TicketsOnSale, Ticket Liquidator, TicketCity, MegaSeats, CapitalCityTickets, SuperSeats - storefronts on the same TicketNetwork-style exchange | They buy Google ads on the artist/venue name so they look official. Listings are pre-fee and ~30-35% lands only at checkout, so their listed price is meaningless - check them, take them to the payment screen, and expect them to lose |
-| Scene-specific             | Resident Advisor (electronic/club), Posh (nightlife), CrowdVolt (raves/festivals), LineLeap (bar/club cover + line-skip, 800+ venues), venue-specific apps                                | Where the inventory for that scene actually lives                                                                                  |
+| Scene-specific             | Resident Advisor (electronic/club), Posh (nightlife), CrowdVolt (raves/festivals), LineLeap (bar/club cover + line-skip), venue-specific apps                                | Where the inventory for that scene actually lives                                                                                  |
 
 **Socials are the best code source for tickets.** Check the artist's, the venue's, AND the promoter's Instagram - bio/linktree, recent posts, and story highlights - plus their mailing list and the venue's site. Presale codes, promoter discount codes, and reduced-price early tiers are posted there and almost never appear on coupon sites. For club nights, also look for guest-list or reduced-before-a-certain-hour options.
 
@@ -105,7 +116,7 @@ Sweep in this order:
 
 **Timing is part of the answer.** For non-sellouts, resale prices usually decay in the final 24-72 hours; for sellouts they climb. Say which way this event is trending and whether waiting is a bet worth taking.
 
-**Ticket-specific omit (no exceptions):** any off-platform sale - Instagram DM, Facebook group, Craigslist, X, a stranger offering a screenshot or PDF. A screenshot is not proof of ownership and these are the single most-scammed goods online. Only platforms with a buyer guarantee AND official transfer qualify.
+**Ticket-specific omit (no exceptions):** any off-platform sale - Instagram DM, Facebook group, Craigslist, X, or a stranger offering a screenshot/PDF. A screenshot is not proof of ownership. Only platforms with a buyer guarantee AND official transfer qualify.
 
 **Ticket carts place a timed hold on real inventory.** Read the fees-in total, then abandon the tab. **Fee-reading checkouts are serialized** - one open cart at a time, released before the next opens. Searching and price-scraping still parallelize; only the checkout step is single-file.
 
@@ -115,48 +126,49 @@ Sweep in this order:
 
 ## Marketplace legitimacy rules
 
-Physical goods only - tickets use the platform test in the Tickets section.
+Physical goods only; tickets use the platform/official-transfer test above. Apply these to independent resellers, not confirmed brands or authorized retailers selling their own stock. A platform authentication service counts only if this exact listing is eligible; ordinary buyer protection is not authentication.
 
-**Show normally** when ALL hold: platform buyer protection covers it (eBay Money Back Guarantee, Posh Protect, Mercari protection), seller ≥98% positive with ≥50 ratings, original photos (not stock-only), explicit condition (NWB/NWT/new-in-box), price ≥40% of mainstream new price.
+**Show normally** when all hold: platform buyer protection, seller ≥98% positive with ≥50 ratings, original photos, explicit acceptable condition, price ≥40% of credible mainstream new. Strong seller evidence still does not establish brand authorization or preserve a manufacturer guarantee.
 
-**Omit entirely**: <40% of new on counterfeit-prone goods (assume branded apparel, shoes, electronics + accessories, and fragrance are counterfeit-prone), seller <95% or "not as described" pattern, off-platform payment requests, photo/spec mismatches, non-canonical domains (typosquat "outlet" sites), and every off-platform ticket sale.
+**Omit entirely:** price <40% of new on counterfeit-prone goods (branded apparel/shoes, electronics/accessories, fragrance), seller <95% or a “not as described” pattern, off-platform payment requests, photo/spec mismatches, typosquat outlet sites, and off-platform ticket sales. If the user supplied an excluded listing, explain the exclusion in one line.
 
-**Needs human review** (own section in the report): everything in between - listings that don't fully qualify for "show normally" but don't hit an omit criterion. Typical cases: seller in the 95-98% band or with few ratings, stock photos only, vague condition, unexplained 40-60%-of-new price, weak-protection platform (Facebook Marketplace, Craigslist, OfferUp, Nextdoor), or a local listing with no platform checkout.
+**Needs human review:** evidence between those thresholds, stock-only photos, few ratings or no comparable percentage, vague condition, unexplained 40-60%-of-new prices, or weak-protection/local marketplaces. No automatic conversion from star graphics to positive percentages. Separate buyer-protection claims from the seller's change-of-mind returns and manufacturer's warranty.
 
-## Checkout verification protocol
+## Checkout protocol and evidence labels
 
-Run this for EVERY option you report, not just ones with a code.
+1. Exact item, selected variant, seller, sale unit and cart quantity; guest checkout where possible. Record pre-existing cart contents and preserve them.
+2. Apply promising codes/offers, confirm acceptance and the actual summary reduction. Confirm any stacking and required quantity. An advertised percentage is not proof of savings.
+3. Advance to the last screen before payment details are required. Read item subtotal, discounts, shipping, tax/duty and processing/delivery/payment fees. A payment section on the page does not itself establish a complete total: resolve address-dependent charges, and preserve any “estimated” qualifier.
+4. Stop before entering or invoking payment. If login, app, full address, eligibility or payment-method selection gates the calculation, record that barrier. Ask for the necessary missing information once; continue independent work rather than fabricating it.
+5. Record currency, destination/quantity used, source URL and observation time. Check arithmetic against the summary. Abandon checkout and restore only your cart additions before opening the next contender; coordinate this across researchers. Release ticket holds promptly.
 
-1. Exact item + config + quantity in cart, guest checkout. (Tickets: select the specific seat/tier.)
-2. Apply the code if there is one; confirm the order summary drops by the claimed amount.
-3. **Advance to the final payment screen** - the last page before payment details are required
-   (`ra.co/shop/order-payment`, Eventbrite's order review, StubHub/SeatGeek checkout). This is the
-   only screen whose total is real. Watch for what appears only here: order-processing fees,
-   per-ticket delivery/fulfilment fees, card surcharges, sales tax.
-4. Record that total, and the per-unit figure derived from it.
-5. STOP at the payment-details step. Never enter card, PayPal, or saved-payment data.
-6. Label: **VERIFIED** (total seen on the payment screen) / **unverified** (gated by login, signup,
-   student verification, or app-only checkout - say which) / discarded (code failed in cart).
-7. Abandon the cart before opening the next one - checkouts are serialized.
+Use these labels consistently in headlines, tables and notes:
 
-For Facebook Marketplace, Craigslist, OfferUp, Nextdoor, and other listings without a checkout, capture the listing price, condition, seller evidence, shipping or pickup terms, and availability, then label the result **unverified**. Never contact the seller or arrange payment on the user's behalf.
+| Label | What was observed | Allowed claim |
+|---|---|---|
+| **DISCOUNT CONFIRMED** | Exact cart accepted the offer and visibly reduced the summary | State the merchandise reduction/subtotal, with unresolved shipping/tax alongside. Not a confirmed all-in price |
+| **CHECKOUT ESTIMATE** | Checkout displays an estimated charge or has incomplete address/fees | Quote the observed estimate, destination assumptions and missing components; final total remains unverified |
+| **FINAL TOTAL CONFIRMED** | Final pre-payment screen has the exact purchase unit, destination, required fees, eligibility and applied discounts resolved, without remaining estimate qualifiers | Rank against other equivalent confirmed totals; show full required spend and derived per-unit price |
+| **UNVERIFIED LEAD** | Listing price, advertised/gated offer, or local posted price only | Show observed amount and barrier in a separate leads/alternatives section; never rank it as a confirmed winner |
 
-## Report format
+If no total qualifies, say **“No final total confirmed”**, then name the strongest observed option with its proper label. A working code never upgrades an incomplete total. An out-of-stock, quantity-mismatched or eligibility-unknown offer cannot be the actionable best. Compare like quantities/conditions; a cheaper unit price requiring extra packs does not silently beat the requested quantity. Savings use a comparable confirmed reference, or explicitly say “merchandise reduction”/“provisional reference.”
 
-Lead with the answer, everything in-chat:
+## Report
 
+Lead with the result, then only decision-relevant contenders. Use the host's configured report destination (e.g. Verdict when required); otherwise report in chat. Keep detailed screening/channel logs in task notes, not the headline.
+
+```text
+Best confirmed total: <amount, vendor, exact quantity/config, route> (FINAL TOTAL CONFIRMED)
+Reference: <comparable total and savings, or provisional reference with limits>
+OR: No final total confirmed. Strongest observed option: <amount and evidence label>; <missing charges/barrier>.
+
+| Required spend + per-unit price | Vendor/seller link | Unit × cart quantity / condition | Offer and eligibility | Evidence label | Returns/warranty |
+
+Conditional leads / alternatives: gated offers, different configurations or larger bundles, clearly separated.
+Needs human review: credible-but-incomplete seller evidence and what remains to check.
+Cashback: separate conditional amount/rate, activation/exclusions; not subtracted from checkout total.
+Worth knowing: material product/return/arrival/timing differences.
+Coverage: browser-confirmed outcomes; separately blocked, partial and unchecked relevant channels.
 ```
-Best: $X at <vendor> via <how> (VERIFIED) - reference price $Y, saves $Z
-(the Best line is the cheapest option the user can act on NOW - VERIFIED code or plain
-retail price; a cheaper gated/unverified option ranks in the table, never up here)
-(the reference price is PROVISIONAL until every official primary is browser-confirmed -
-if any is still blocked/unchecked, say so on this line rather than claiming a minimum)
 
-| Effective price | Where | How | Status |
-(ranked by effective price; every row links to the listing/cart)
-(tickets: price is fees-in per ticket, and the row names section + row or GA tier)
-
-Needs human review: marketplace finds + link + what to check
-Worth knowing: product intel, or for tickets the price trend + whether to wait
-Checked: platforms confirmed in-browser, and separately any that were blocked/unchecked
-```
+Credits: OmarSaleh506/skills@shop-scout (seller-specific evidence and broad discovery followed by focused inspection), DaizeDong/shopping-aggregator@shopping-aggregator (research depth, checkout/cashback separation and explicit coverage gaps). Concepts adapted; no external text/code copied. See [TikTok Seller Academy](https://seller-us.tiktok.com/university/essay?knowledge_id=3684852088178446) for promotion mechanics.
