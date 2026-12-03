@@ -104,6 +104,12 @@ Alpha Vantage free returns only 100 daily closes per symbol. Tiingo gives full h
 
 - The text before the first `##` is the lead; each `##` heading opens a card.
   A decision is one HTML line, with a blank line before and after it.
+- When including a session resume command, put it in a dedicated final
+  `## Resume` section with the runnable command in a fenced code block.
+  This keeps it in its own card, separate from the last report or decision
+  section. For HTML pages, use a separate final `class="card"` section with
+  a `Resume` heading and the command in `<pre><code>`. Use the current
+  conversation's exact identity and launch directory.
 - Screenshots: `![what it shows](shot.png)` with the file next to `index.md`.
 - Inside HTML blocks such as `<details>`, use HTML for the contents too:
   `<details><summary>Earlier version</summary><img src="earlier.png" alt="Earlier version"></details>`.
