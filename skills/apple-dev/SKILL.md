@@ -61,9 +61,28 @@ Local wins by one to two orders of magnitude while iterating. So:
    workflow or push the release tag, and install from the CI artifact. Wait
    on the run with a waker if the environment has one (one API call every
    few minutes), never with parallel `gh run watch` loops.
-4. Use CI earlier only when the build host is short on disk or overloaded or
-   the signing material cannot be reached. Developer ID notarization and
-   App Store/TestFlight uploads are CI-only.
+4. For iOS, use CI earlier only when the build host is short on disk or
+   overloaded or the signing material cannot be reached. Developer ID
+   notarization and App Store/TestFlight uploads are CI-only.
+
+### macOS prototype approval before CI
+
+For each macOS app change, keep iteration local. Build a runnable preview
+on the build host, run local checks, and smoke-test the changed behavior.
+Use the project's preview delivery recipe to transfer the exact build to
+the owner's testing Mac. For projects using the standard recipe, run
+`MAC_INSTALL_HOST=<testing-mac-ssh-host> just install` from the build host.
+Use a separately named preview with an isolated profile if the project
+has a production install or real user data to protect. Verify the build
+identity on the destination and give the owner the exact app to open and
+a short test checklist. If the Mac is unreachable, preserve the built
+artifact and arm a reachability wake for the transfer.
+
+Iterate on feedback with another local preview. Wait for explicit owner
+approval of the tested iteration before pushing a commit that starts CI,
+dispatching a validation workflow, or pushing a tag. If the local build
+is blocked, resolve the local dependency or obtain an explicit exception
+from the owner before starting CI. CI then validates the approved change.
 
 ## Personal Ad Hoc CI
 
