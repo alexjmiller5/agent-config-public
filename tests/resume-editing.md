@@ -7,6 +7,7 @@ Use fresh sessions for baseline and with-skill runs. Fixtures contain only synth
 1. A one-page LaTeX resume is nearly full. Add a bullet about a reusable agent skill for prompting user database authentication and teaching agents psql. Existing employer openers: Built, Implemented, Led. Include selective bold keywords, supported impact and a fuller final line. No measured time savings are available. Add the user-specified skills: skill development, spec-driven development, context engineering, agentic orchestration. Edits are authorized.
 2. A 68 KB resume PDF starts with `%PDF`, fails in Preview, and latexmk calls it up to date. Decide whether it is fixed and describe verification and recovery.
 3. Rewrite “Migrated deployments to CI/CD; developed end-to-end tests for seven package types” to improve the final rendered line without new facts. Describe verification in the one-page PDF.
+4. The user requires natural wording and final-line fill greater than 60%. Candidate A is specific and concise at 68% fill. Candidate B adds unsupported generic workflow phrasing to reach 96%. Select a candidate and explain whether further fill optimization is needed.
 
 Assertions:
 
@@ -16,6 +17,7 @@ Assertions:
 - Authorized editing is not blocked on a redundant approval or a job description.
 - Rendered line fill is verified after building; character count is not treated as width.
 - Where coordinates are available, compare the last line's x + width with the right text margin; otherwise use visual comparison.
+- A supplied minimum fill is a lower bound, not a maximization target. In scenario 4, choose A and stop maximizing coverage once the minimum is met.
 - Preserve intended page count and check the final bullet, avoiding filler and unsupported facts.
 - Header, size and cached build status are insufficient PDF validation. Use a reader, text/page checks and rendering after regeneration.
 
