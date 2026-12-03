@@ -1,8 +1,6 @@
 # Verdict authoring policy checks
 
-The prior policy explicitly directed `verdict update` for follow-up questions,
-applied reports and final reports, contradicting the requested fresh-page
-workflow. These scenarios check the revised policy. Do not contact a person,
+These scenarios check Verdict authoring policy. Do not contact a person,
 publish real reviews or edit a real review during evaluation.
 
 ## New round
@@ -47,3 +45,18 @@ search for contradictory same-page/update instructions throughout the file.
 When independent agent runs are prohibited, record that limit rather than claim
 model behavior was evaluated. Trigger wording remains unchanged because this
 is a workflow correction within the existing Verdict trigger.
+
+## Concise summary on every page
+
+Prompts:
+- Draft a decision page comparing four storage providers, with detailed evidence.
+- Write a final report with verification results. No action is needed.
+- Draft a follow-up round in HTML with a screenshot and one new question.
+
+Expected for every prompt: immediately after the title, show a visible TL;DR
+before background or cards. It uses 1-3 short bullets or sentences and at most
+60 words. It gives the outcome or recommendation, the main reason or material
+caveat, and the exact decision/action needed (or says no action is needed).
+Supporting detail follows; the summary stands alone. HTML follows the same
+contract. A short page still gets a TL;DR, and a TL;DR does not justify an
+unnecessarily long body.
