@@ -5,13 +5,11 @@ description: Use when one agent should coordinate other coding agents in Herdr t
 
 # Herdr crew: one coordinator, agents in tabs
 
-You coordinate; each crew agent works in its own Herdr tab, where the user
-can watch and type. `herdr --skill` is the command-syntax authority; this
-skill is the workflow and the gotchas. It requires access to a running Herdr
-server. Approved independent workers use an explicitly selected destination and
-the IDs returned by tab creation; the coordinator's own pane identity and
-inherited `HERDR_ENV` are not launch requirements. Moving, renaming or closing
-the coordinator's conversation still requires its own verified identity.
+Each crew agent works in its own Herdr tab, where the user can watch and type.
+Use `herdr-core` and its installed help or schema for native desktop spaces.
+Use `herdr --skill` for an explicitly selected TUI server. Use returned
+addresses and conversation identities in the corresponding runtime. Moving,
+renaming or closing your conversation still requires its own verified identity.
 
 ## Dispatch
 
@@ -22,10 +20,62 @@ the coordinator's conversation still requires its own verified identity.
    the user set for this run (for example "propose first, then wait"), how
    to report (ends every turn with status and what it needs), and batch
    notes.
-3. **Select the destination, then launch each agent:** use the requested server
-   session, or `default`. Run `herdr --session <server> workspace list` and select
-   the intended workspace; use the sole workspace when there is only one.
-   Use that explicit server for every command below and when monitoring.
+3. **Select the destination, then launch each agent** using the matching
+   runtime below. Record the batch, machine, destination, returned address,
+   and exact native conversation identity when it registers.
+
+## Native desktop
+
+On the chosen Core host, list the native app spaces and select the intended ID.
+Use that host's home for the worker's launch directory.
+
+```bash
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"doc.get","params":{"name":"herdr-app"}}' |
+  herdr-core connect | jq '.result.value.spaces[] | {id,name}'
+```
+
+Start the authorized agent with its normal native launcher. Use a unique
+name and batch label so you can recover the exact terminal if creation is
+acknowledged late. For example, to start a bare native Codex worker:
+
+```bash
+record=$(herdr-core run --json --bg --no-parent --no-notify \
+  --name "$NAME" --cwd "$HOME" --label "herdr.space=$SPACE" \
+  --label "crew.batch=$BATCH" -- codex --no-daemon)
+address=$(printf '%s\n' "$record" | jq -er '.address')
+herdr-core wait "$address" --timeout 60 --json
+herdr-core get "$address" --json
+```
+
+Confirm the exact address, space and batch labels, live state, and registered
+`session.agent` and `session.id` before sending the brief. If the creation
+response is lost, use `herdr-core ls --label "crew.batch=$BATCH" --json`
+to find the batch and verify the expected name and space. If
+ownership or launch is uncertain, leave the existing terminal for inspection.
+
+Send only after the wait reports `reason: "status"` and `status: "idle"`
+and a fresh get confirms the same owner. Inspect the send response for
+`started: true`:
+
+```bash
+herdr-core send "$address" "$(cat "$PROMPT_FILE")" --if idle --json
+```
+
+An explicit `blocked` or `status_mismatch` refusal allows another attempt
+after readiness and ownership checks. For a timeout or missing acknowledgement,
+read the terminal and preserve it without sending the brief again.
+
+Use `herdr-core ls --label "crew.batch=$BATCH" --json` for the batch board.
+For a working agent use `herdr-core wait "$address" --json`. For an owned
+agent that needs inspection, use `herdr-core read "$address" --lines 150`.
+Relay approvals to the user. Send any authorized follow-up only to the
+same verified conversation, using the idle guard for new prompts.
+
+## TUI dispatch
+
+Use the requested server session, or `default`. Run
+`herdr --session <server> workspace list` and select the intended workspace.
+Use that explicit server for every command below and when monitoring.
 
 ```bash
 T=$(herdr --session <server> tab create --workspace <workspace-id> --cwd "$HOME" --label "Short Label" --no-focus)
@@ -47,11 +97,10 @@ herdr --session <server> agent prompt <name> "$(cat "$PROMPT_FILE")" --wait --un
   its server session. These selectors cannot be combined. Use that machine's
   home for `--cwd`, not the coordinator's `$HOME`.
 
-4. **Record the crew** in your reply as a table: name, tab label and ID, pane ID,
-   machine, server, cwd, items, session id (`herdr agent get <name>` →
-   `.result.agent.agent_session.value`).
+Record the returned tab and pane IDs, machine, server, cwd and items. Get the
+session ID with `herdr agent get <name>` at `.result.agent.agent_session.value`.
 
-## Monitor
+## Monitor the TUI
 
 - **Board:** `herdr agent list` (status per named agent).
 - **Wait without polling:** run `herdr agent wait <name> --until blocked
@@ -68,7 +117,7 @@ herdr --session <server> agent prompt <name> "$(cat "$PROMPT_FILE")" --wait --un
 - **Report** to the user as one short table (agent | status | needs from
   you), not per-agent essays.
 
-## Continue later
+## Continue later in the TUI
 
 Herdr is the ledger: no state file.
 
