@@ -1,9 +1,11 @@
 ---
 name: web-recon
-description: Reverse-engineer a website's backend APIs - find the undocumented JSON endpoints behind a page, extract the auth they need, and drive them from the shell. Use when the user wants to scrape a site, pull data off a service with no public API, understand how a web app talks to its backend, or asks to "figure out how this site works" / "find the API behind this". Builds on chrome-control.
+description: Use when the user asks to find a website or iPhone app's backend API, inspect a mobile proxy capture or HAR, export their own data from a service with no easy export, or understand how an app talks to its backend.
 ---
 
 # Web Recon
+
+For an iPhone or iPad app, or a HAR from a mobile proxy, follow [iPhone capture and export](references/iphone-capture.md). That workflow covers capture through verified export.
 
 Find the JSON API the page already calls, then call it yourself: **the browser
 is scaffolding, not the destination**, and the backend routinely returns far
