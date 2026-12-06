@@ -6,7 +6,7 @@ Identify the account and the lists or history the user wants. Look for a support
 
 Before starting a proxy, search for an existing read-only exporter, client library, or API specification for the exact app. A share link that redirects to an app store does not establish browser access.
 
-For a candidate exporter, check which account sign-in methods it supports, which fields it returns, and whether it labels failed sections as partial. Review the source for where it sends credentials and how it stores them. Use the user's approved credential path. If existing access covers the requested data, proceed to the export checks.
+For a candidate exporter, check which account sign-in methods it supports, which fields it returns, and whether it labels failed sections as partial. Review the source and pin the version before supplying credentials through the user's approved credential path. For a one-time export, prefer an in-memory session and verified service destinations. If the client can sign in directly and read the requested records, run the export without involving the phone.
 
 ## Choose the capture path
 
@@ -24,7 +24,7 @@ For a candidate exporter, check which account sign-in methods it supports, which
 
 Keep the capture and CA private in session scratch. For shell capture, use `umask 077` and suppress request dumps. A HAR may include live tokens in headers, cookies, URLs and bodies. Parse locally and emit only the necessary method, hostname, normalized path, response shape and selected export fields. For HAR, read `log.entries[].response.content.text`, decode base64 when declared, and flag missing or truncated bodies before counting records.
 
-For an export, keep only the user's requested records, retain stable source IDs, and deduplicate across pages. Confirm each list reached its terminal page or cursor, compare row counts with any count visible in the app, and spot-check records including an old one. Call the result partial when coverage is unknown. For repeat exports prefer a supported read API or a fresh capture with the user signed in through the app. Changes to auth or response shape should surface as failures, separate from an empty list.
+For an export, keep only the user's requested records and retain stable source IDs. Enumerate the account's categories, deduplicate across pages, and verify the end of each paginated list. Compare each list against a separate server total or an in-app count when available. A successful list can omit detail fields such as visit history or labels. Check the detail responses before calling those fields empty, and report sections that failed or lack an independent count. For repeat exports, use a supported client or capture the app's reads from a freshly signed-in session.
 
 Stop only the listener started for the session. Have the user restore the previous phone proxy or VPN setting and remove any temporary CA profile. Delete scratch captures and temporary CA material after verifying the export.
 
