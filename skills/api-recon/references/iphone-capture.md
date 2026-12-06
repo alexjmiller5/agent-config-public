@@ -4,6 +4,10 @@
 
 Identify the account and the lists or history the user wants. Look for a supported export or documented read API first. For a one-time backup, a provider export may include records an app never fetches. If the user supplies a capture, go straight to extraction.
 
+Before starting a proxy, search for an existing read-only exporter, client library, or API specification for the exact app. A share link that redirects to an app store does not establish browser access. Check the provider's terms before using an unofficial exporter. If the terms explicitly restrict the proposed use, surface the restriction and the supported export route before starting capture or login.
+
+For a candidate exporter, check which account sign-in methods it supports, which fields it returns, and whether it labels failed sections as partial. Review the source for where it sends credentials and how it stores them. Use the user's approved credential path. If existing access covers the requested data, proceed to the export checks.
+
 ## Choose the capture path
 
 - **Free Mac proxy.** Use installed mitmproxy (`mitmdump` for shell automation, `mitmweb` for a local UI). A Mac on Ethernet and an iPhone on Wi-Fi can work if they can reach each other. Start with the same home LAN and bind the proxy to the single interface the phone can reach. A guest network may isolate clients. USB alone does not route the phone's traffic through a desktop HTTP proxy. [Proxy modes](https://docs.mitmproxy.org/stable/concepts/modes/)

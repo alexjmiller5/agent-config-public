@@ -1,11 +1,11 @@
 ---
-name: web-recon
+name: api-recon
 description: Use when the user asks to find a website or iPhone app's backend API, inspect a mobile proxy capture or HAR, export their own data from a service with no easy export, or understand how an app talks to its backend.
 ---
 
-# Web Recon
+# API Recon
 
-For an iPhone or iPad app, or a HAR from a mobile proxy, follow [iPhone capture and export](references/iphone-capture.md). That workflow covers capture through verified export.
+Start with the requested data and available access. Websites normally expose requests in the browser's Network panel. Native apps can use HTTPS APIs without a website, and share links may only open the app. Follow [iPhone capture and export](references/iphone-capture.md) for a native app or a HAR from a mobile proxy.
 
 Find the JSON API the page already calls, then call it yourself: **the browser
 is scaffolding, not the destination**, and the backend routinely returns far
@@ -29,7 +29,7 @@ Before touching anything, establish with the user:
 - **What data do they actually want?** The answer decides which page to drive.
 - **Do they have legitimate access?** This skill is for sites they can already
   reach - their own accounts, their own data, public data. If it needs credentials
-  they doesn't have, stop.
+  they don't have, resolve account access before making authenticated requests.
 - **Check for a real API first.** A documented API, an RSS feed, a `.json`
   suffix, or a `/api/` path in `robots.txt` beats reverse engineering. Also
   check `sitemap.xml` and any `__NEXT_DATA__` / `window.__INITIAL_STATE__`

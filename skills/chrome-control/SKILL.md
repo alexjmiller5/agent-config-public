@@ -1,6 +1,6 @@
 ---
 name: chrome-control
-description: Invoke FIRST for blocked web access (Reddit, Instagram, Wirecutter/NYT, HTTP 403, bot checks, login/paywall stubs) and ANY browser task - Chrome, pages, tabs, localhost, HTML, JS, clicks/forms, E2E tests, network, cookies, console, screenshots. Must load before any mcp__claude-in-chrome__* call; web-recon builds on it.
+description: Invoke FIRST for blocked web access (Reddit, Instagram, Wirecutter/NYT, HTTP 403, bot checks, login/paywall stubs) and ANY browser task - Chrome, pages, tabs, localhost, HTML, JS, clicks/forms, E2E tests, network, cookies, console, screenshots. Must load before any mcp__claude-in-chrome__* call; api-recon uses it for browser capture.
 ---
 
 # Chrome Control
@@ -514,7 +514,7 @@ Allow is not a skill bug), **name the actual cause** rather than the symptom,
 and verify the fix. Then edit surgically: correct the specific claim, record
 the Chrome / tool version you observed it on, add to Gotchas only if it will
 bite again, and state **current behaviour only** - no changelogs, no dated
-notes. Tell the user what changed, in chat. Same bar applies to `web-recon`.
+notes. Tell the user what changed, in chat. Same bar applies to `api-recon`.
 
 ## Remove your groups and close what you open (MANDATORY)
 
