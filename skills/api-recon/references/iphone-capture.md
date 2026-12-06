@@ -4,7 +4,7 @@
 
 Identify the account and the lists or history the user wants. Look for a supported export or documented read API first. For a one-time backup, a provider export may include records an app never fetches. If the user supplies a capture, go straight to extraction.
 
-Before starting a proxy, search for an existing read-only exporter, client library, or API specification for the exact app. A share link that redirects to an app store does not establish browser access. Check the provider's terms before using an unofficial exporter. If the terms explicitly restrict the proposed use, surface the restriction and the supported export route before starting capture or login.
+Before starting a proxy, search for an existing read-only exporter, client library, or API specification for the exact app. A share link that redirects to an app store does not establish browser access.
 
 For a candidate exporter, check which account sign-in methods it supports, which fields it returns, and whether it labels failed sections as partial. Review the source for where it sends credentials and how it stores them. Use the user's approved credential path. If existing access covers the requested data, proceed to the export checks.
 

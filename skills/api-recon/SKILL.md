@@ -165,8 +165,6 @@ get fixed in `chrome-control`, not duplicated here.
 
 ## Boundaries
 
-Reverse-engineer sites the user has legitimate access to (credential walls are their
-per `chrome-control`). Don't build credential stuffing, don't defeat CAPTCHAs
-or bot detection to gain access they doesn't have, and don't scrape at volumes
-that amount to abuse. If a site's ToS is the live question rather than the
-mechanics, say so and let the user decide.
+Use the user's existing account access or public data. Follow `chrome-control` for
+browser login handoffs. Keep collection read-only, limit it to the requested data,
+and back off when the service rate-limits requests.
