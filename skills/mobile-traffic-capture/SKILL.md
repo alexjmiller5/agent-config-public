@@ -1,0 +1,44 @@
+---
+name: mobile-traffic-capture
+description: Use when capturing network requests from an iPhone or iPad, choosing mitmdump, Proxyman, or Charles, setting up a phone proxy or certificate, or testing live cellular capture with a Tailscale exit node.
+---
+
+# Mobile Traffic Capture
+
+Capture traffic from the user's device and account, with the destination and expected action scoped to the task. Use the API Recon skill for turning captured responses into an export.
+
+## Choose the capture path
+
+- **Free Mac proxy.** Use installed mitmproxy (`mitmdump` for shell automation, `mitmweb` for a local UI). A Mac on Ethernet and an iPhone on Wi-Fi can work if they can reach each other. Start with the same home LAN and bind the proxy to the single interface the phone can reach. A guest network may isolate clients. USB alone does not route the phone's traffic through a desktop HTTP proxy. [Proxy modes](https://docs.mitmproxy.org/stable/concepts/modes/)
+- **Existing Proxyman or Charles.** Use the running app's listener address and enable SSL proxying for the selected host. If Proxyman's local MCP is connected, use it for status checks and host-filtered flow discovery. [Proxyman iOS device setup](https://proxyman.com/docs/debug-devices/ios-device) · [Proxyman MCP](https://proxyman.com/docs/mcp) · [Charles iOS setup](https://www.charlesproxy.com/documentation/using-charles/ssl-certificates/)
+- **Phone only.** Proxyman for iOS uses a local VPN and can capture on the phone over Wi-Fi or cellular. Have the user save the relevant response bodies or export only the selected flows, then analyze the file locally. [Proxyman for iOS](https://proxyman.com/docs/proxyman-ios/vpn-and-proxyman-certificate)
+
+## Run a scoped session
+
+1. Verify the listener and current host address before giving the user the address and port. For a Mac proxy, have the user set Settings → Wi-Fi → network info → Configure Proxy → Manual. Verify routing by loading the proxy's setup page or viewing a known plain HTTP request. Use a temporary mitmproxy config directory to generate a session CA, or use the CA of the existing proxy. For a newly installed certificate, enable full trust under Settings → General → About → Certificate Trust Settings. Verify decryption with a known HTTPS request for a permitted host. [mitmproxy setup](https://docs.mitmproxy.org/stable/overview/getting-started/) · [Apple certificate trust](https://support.apple.com/en-us/102390)
+2. When the API hostname is unknown, leave TLS decryption off and inventory connection hostnames while the user opens one relevant screen. Discard the inventory after identifying the host. Narrow to that host before decrypting or saving payloads. In mitmproxy, use an anchored `allow_hosts` regex, including an optional port, and independently filter any saved flows. Confirm option names with the installed tool's `--options`. [mitmproxy options](https://docs.mitmproxy.org/stable/concepts/options/)
+3. Have the user open the relevant list and load pages through the end, then open one detail if the requested fields are absent from the list. Run the listener and handle collection and parsing yourself wherever tools are available. Keep the capture window short. If test HTTPS works and the app still fails, check the filter, VPN, whether the app uses the system proxy, and certificate trust. If app-level trust blocks capture, use an official export or collect through the visible account interface.
+
+## Remote Wi-Fi and cellular
+
+- **Wi-Fi on the same LAN or via Tailscale.** The manual proxy belongs to the selected Wi-Fi network. On another Wi-Fi network, the phone can point that network's proxy at the Mac's Tailscale address if both devices are connected and tailnet grants allow the connection. The Mac may be on Ethernet. Match the phone to the intended listener before trusting a CA. [iPhone Wi-Fi proxy](https://www.charlesproxy.com/documentation/faqs/using-charles-from-an-iphone/) · [Tailscale connectivity](https://tailscale.com/docs/how-to/connect-to-devices)
+- **Cellular on a personal iPhone.** The Wi-Fi proxy setting no longer applies. Apple's Global HTTP Proxy payload requires a supervised iPhone. A VPN provider can set proxy policy for its own tunnel. For an occasional capture, run Proxyman on the iPhone and export selected responses. Its local VPN occupies the VPN slot, so a separate Tailscale VPN generally cannot run alongside it. [Apple Global HTTP Proxy](https://developer.apple.com/documentation/devicemanagement/globalhttpproxy) · [Apple VPN proxy settings](https://developer.apple.com/documentation/networkextension/nevpnprotocol/proxysettings) · [Tailscale VPN limits](https://tailscale.com/docs/reference/faq/other-vpns)
+- **Live cellular capture with tailnet access.** Keep Tailscale as the phone's VPN and choose an approved capture exit node. The exit node routes packets. A capture component still has to receive the selected traffic and, for HTTPS, terminate trusted TLS. [Tailscale exit nodes](https://tailscale.com/docs/features/exit-nodes) · [mitmproxy modes](https://docs.mitmproxy.org/stable/concepts/modes/)
+- **Separate WireGuard VPN.** mitmproxy's WireGuard mode can receive traffic from cellular, but the endpoint must be reachable independently of the phone's Tailscale connection. A tailnet-only WireGuard endpoint cannot bootstrap a tunnel when switching the iPhone to WireGuard disconnects Tailscale. [mitmproxy WireGuard mode](https://docs.mitmproxy.org/stable/concepts/modes/#wireguard)
+
+## Test an exit node
+
+1. Check that the node already advertises exit routes and is approved. Confirm the phone uses cellular with Wi-Fi off and has selected that exit node. Ask for this exact phone-only step when the operator cannot perform it.
+2. Verify the path with a known no-login test request. Compare the phone's public egress IP with the exit node or observe metadata for the phone's exact test connection on the exit node. Separately verify the phone can still reach a known tailnet service. A routing check does not establish HTTPS capture.
+3. Verify interception with a test-only hostname or URL and a trusted temporary CA. Require the expected request and readable response inside the proxy. Filter at collection time where possible, keep output limited to the test and discard unrelated metadata. Avoid enabling blanket decryption on a shared exit node.
+4. Use the host's real forwarding model. macOS Tailscale exit routing uses userspace netstack and opens new outbound connections. A regular HTTP listener beside it does not receive those connections automatically. Testing mitmproxy's daemon-scoped local capture on macOS requires its approved Network Extension. A Linux exit node or a dedicated userspace capture exit node can make the interception explicit. [Tailscale routing models](https://tailscale.com/docs/reference/kernel-vs-userspace-routers) · [macOS capture extension](https://www.mitmproxy.org/posts/local-capture/macos/) · [Maintainer discussion](https://github.com/tailscale/tailscale/issues/17164)
+5. Stop only the listener started for this test. Restore the phone's prior exit node, proxy, VPN and Wi-Fi settings, and remove the temporary CA and scratch capture once verified.
+
+## Existing approaches
+
+- **Reqcove** combines a dedicated Tailscale userspace exit node and mitmproxy. It uses its own tailnet enrollment and needs exit-node approval. Review its capture scope, local storage and interfaces before deployment. [Project](https://github.com/mh-mobile/reqcove)
+- **Linux VM as a capture exit node** has a documented end-to-end precedent with Tailscale kernel routing and explicit forwarding to mitmproxy. Use a dedicated test node and capture only the intended device and destinations. [Author's walkthrough](https://www.aapelivuorinen.com/blog/2022/09/12/transparent-mitmproxy-tailscale-vm/)
+- **Potatso** documents a single iPhone VPN combining a Tailscale client with HTTP proxy routing over cellular. Its Tailscale feature requires Pro. Confirm the proxy can be reached through the embedded tailnet. HTTP proxy routing covers TCP, so an app may still send QUIC over UDP outside that proxy rule. [Tailscale integration](https://potatso.com/docs/guides/tailscale/) · [HTTP proxy support](https://potatso.com/docs/protocols/http/)
+- **Apple Remote Virtual Interface** can record packet metadata from a USB-attached iPhone without changing its VPN. HTTPS bodies remain encrypted. Use it when connection metadata on a nearby device is sufficient. [Apple packet tracing](https://developer.apple.com/documentation/network/recording-a-packet-trace)
+
+Credits: [Proxyman HTTPS Capture](https://proxyman.com/docs/skill-md) (capture preflight) · [community network-debug skill](https://github.com/kristianvast/opencode-skill-network-debug) (physical-device routing and capture scope).

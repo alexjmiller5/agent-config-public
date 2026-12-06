@@ -5,7 +5,7 @@ description: Use when the user asks to find a website or iPhone app's backend AP
 
 # API Recon
 
-Start with the requested data and available access. Websites normally expose requests in the browser's Network panel. Native apps can use HTTPS APIs without a website, and share links may only open the app. Follow [iPhone capture and export](references/iphone-capture.md) for a native app or a HAR from a mobile proxy.
+Start with the requested data and available access. Websites normally expose requests in the browser's Network panel. Native apps can use HTTPS APIs without a website, and share links may only open the app. Follow [iPhone export](references/iphone-capture.md) for a native app or a HAR from a mobile proxy.
 
 Find the JSON API the page already calls, then call it yourself: **the browser
 is scaffolding, not the destination**, and the backend routinely returns far
