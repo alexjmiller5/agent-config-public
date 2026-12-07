@@ -81,25 +81,14 @@ warning; do not suppress it.
 
 ## Page contract
 
-Every page starts with a visible **TL;DR** immediately below the title,
-before background, evidence or decision cards. This includes decision pages,
-reports and follow-up rounds, in Markdown and HTML. Keep it to 1-3 short
-bullets or sentences, at most 60 words total. State the outcome or recommended
-action, the main reason or material caveat, and exactly what the reviewer
-needs to decide or do (or say no action is needed). The reviewer should
-understand the page from this alone; supporting detail goes below. Keep the
-whole page concise too: include only detail that helps assess the result or
-make the decision.
+Start with the first section after the title. Add a short lead only when
+the reviewer needs context for the whole page. Include only detail that
+helps assess the result or make the decision.
 
 Write Markdown unless the layout needs HTML:
 
 ```markdown
 # Finance: three decisions
-
-**TL;DR**
-
-- Recommend Tiingo for full investment price history on a free key.
-- Choose the price source below; Alpha Vantage needs a paid plan for full history.
 
 ## 1. Investment price history
 
@@ -153,8 +142,8 @@ reviewer taps anything and types a note.
 Let the client supply review controls and its responsive pane; do not build a
 second Done interface.
 
-Keep the page plain: the TL;DR lead, one numbered section
-per decision or topic with the evidence (numbers, a table, a screenshot), the
+Keep the page plain: one numbered section per decision or topic with the
+evidence (numbers, a table, a screenshot), the
 choices last, the recommendation in `data-default`. Mobile first: no fixed
 widths, no tiny text. Use the reviewer's words for the choices, not internal
 ids.
