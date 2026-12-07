@@ -34,6 +34,12 @@ Capture traffic from the user's device and account, with the destination and exp
 4. Use the host's real forwarding model. macOS Tailscale exit routing uses userspace netstack and opens new outbound connections. A regular HTTP listener beside it does not receive those connections automatically. Testing mitmproxy's daemon-scoped local capture on macOS requires its approved Network Extension. A Linux exit node or a dedicated userspace capture exit node can make the interception explicit. [Tailscale routing models](https://tailscale.com/docs/reference/kernel-vs-userspace-routers) · [macOS capture extension](https://www.mitmproxy.org/posts/local-capture/macos/) · [Maintainer discussion](https://github.com/tailscale/tailscale/issues/17164)
 5. Stop only the listener started for this test. Restore the phone's prior exit node, proxy, VPN and Wi-Fi settings, and remove the temporary CA and scratch capture once verified.
 
+### Verify routing and identify HTTPS hosts
+
+Start `tailscale debug capture --o -` on the selected exit node before asking the user to open the test URL or refresh the app. Pipe the binary stream into a local decoder for Tailscale's capture format. Limit the session to the selected phone's tailnet addresses, outbound connections and the test destination or expected app domains. Print only matching timestamps, destinations and visible TLS server names. Avoid saving the full packet stream.
+
+A matching connection proves the traffic reached the exit node. A visible server name in the TLS ClientHello identifies the hostname. Exact API paths and response bodies require a separate successful HTTPS proxy test. If no hostname appears, try a fresh connection by reopening the app. Connection reuse, encrypted ClientHello and capture filters can all hide the metadata, so an empty result alone is inconclusive. [Tailscale packet examination](https://tailscale.com/docs/reference/troubleshooting/network-configuration/inspect-unencrypted-packets)
+
 ## Existing approaches
 
 - **Reqcove** combines a dedicated Tailscale userspace exit node and mitmproxy. It uses its own tailnet enrollment and needs exit-node approval. Review its capture scope, local storage and interfaces before deployment. [Project](https://github.com/mh-mobile/reqcove)
