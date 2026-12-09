@@ -8,9 +8,8 @@ description: Use when an agent is dispatched as the coordinator of a batch of ta
 You are the expensive model in this batch. Your rate limit is the scarce
 resource; every minute you spend watching a test run or a browser is a
 minute of design the batch does not get. You read, decide, specify and
-review. Workers implement. `herdr-crew` (or the dispatcher's crew skill) is
-the command-syntax authority for launching and reading agents; this skill
-is the division of labor.
+review. Workers implement. Use the Rex skill for new visible workers and
+`herdr-crew` for a crew that already runs in Herdr.
 
 ## Start
 
@@ -41,7 +40,7 @@ a twenty-minute scrape costs more than the handoff.
 - **Model:** the worker model the dispatch prompt names. Never start a
   worker on your own tier.
 - **Where:**
-  - A Herdr tab for anything long, browser-driven, interactive with the
+  - A Rex tab for anything long, browser-driven, interactive with the
     user's accounts, or that the user may want to watch or step into. The
     user sees it beside your tab.
   - A native subagent (the harness's Agent tool with the worker model) for a
@@ -50,18 +49,16 @@ a twenty-minute scrape costs more than the handoff.
     summarized; ask for the facts you need in its brief.
 - **Parallelize liberally.** Independent units launch in the same breath,
   one worker each. Only a shared file or a data dependency serializes work.
-- **Launch (Herdr tab):**
+- **Launch a new Rex worker.** Resolve the exact host and destination session,
+  then pass the brief at launch through the chosen agent's native CLI.
 
   ```bash
-  T=$(herdr --session <server> tab create --workspace <ws> --cwd "$HOME" --label "<unit>" --no-focus)
-  P=$(echo "$T" | jq -r .result.root_pane.pane_id)
-  herdr --session <server> agent start <batch>-<unit> --kind claude --pane "$P" --timeout 60000 -- --model <worker-model>
-  herdr --session <server> agent wait <batch>-<unit> --until idle --timeout 60000
-  herdr --session <server> agent prompt <batch>-<unit> "$(cat "$SPEC")" --wait --until working --timeout 30000
+  rex --autostart=false run -s "$REX_SESSION" -c "$HOME" --label "$UNIT" --focus=false --shell=none --json -- codex --no-daemon "$(cat "$SPEC")"
   ```
 
-  Worker names: `<batch>-<unit>`, `[a-z][a-z0-9_-]{0,31}`, unique on the
-  machine. Record name, tab, pane and session id in your crew table.
+  Record the returned block and the worker's native conversation identity.
+  Verify acceptance through the native agent runtime. Keep ambiguous
+  launches pending and reconcile before retrying.
 
 ## The spec
 

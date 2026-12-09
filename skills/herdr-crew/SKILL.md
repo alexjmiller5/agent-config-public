@@ -1,6 +1,6 @@
 ---
 name: herdr-crew
-description: Use when one agent should coordinate other coding agents in Herdr tabs - dispatching a batch of tasks to parallel agents the user can watch, monitoring them, relaying their questions and the user's answers, or picking a crew back up after a break or a context reset.
+description: Use when the user explicitly requests a Herdr crew or when coordinating workers that already run in Herdr. For new visible workers use the Rex and coordinator skills.
 ---
 
 # Herdr crew: one coordinator, agents in tabs
