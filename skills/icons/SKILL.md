@@ -53,7 +53,7 @@ template-default icon is a bug.** One rule for every platform:
 
 | Platform | What ships | Shape |
 |---|---|---|
-| Website | `favicon.svg` for the tab, plus `icon-192/512.png` and a 180 px `apple-touch-icon.png` for home screens | favicon transparent; touch icons opaque full-bleed squares (the `cf-site` template renders them from the favicon) |
+| Website | SVG source plus a stable square PNG larger than 48 px, linked as `rel="icon"` for tabs and Google Search. Ship home-screen PNGs per the manifest and iOS requirements. | Render square, full-bleed tiles without padding. Preview the circular crop at 16-32 px on light and dark. Use `sips` for opaque website PNGs. [Google favicon guidelines](https://developers.google.com/search/docs/appearance/favicon-in-search) |
 | iOS / iPadOS | one 1024x1024 PNG in `AppIcon.appiconset` (idiom `universal`, platform `ios`) | opaque full-bleed square, no transparency, no rounded corners: iOS applies the mask |
 | macOS | one 1024x1024 PNG listed for every `mac` slot of `AppIcon.appiconset` | macOS 26 shows every icon inside its rounded square and shrinks art that is not one onto a grey plate: draw the rounded square itself (Apple's grid: 824 px centered on the 1024 canvas) and check the Dock |
 | iOS + macOS target | both idioms in one set | an `ios`-only set leaves the Mac app without a Dock icon |
