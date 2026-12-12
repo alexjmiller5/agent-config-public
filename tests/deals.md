@@ -1,6 +1,6 @@
-# Discounts behavior checks
+# Deals behavior checks
 
-Synthetic scenarios for editing `skills/discounts/SKILL.md`. No live accounts, orders or personal data. Run each in a fresh agent with the skill and without outcome hints; collect the plan and actual report headline/table. Read the response, not just keyword matches. Use five independent samples per case when changing behavior wording. Repeat with the prior version as the control.
+Synthetic scenarios for editing `skills/deals/SKILL.md`. No live accounts, orders or personal data. Run each in a fresh agent with the skill and without outcome hints; collect the plan and actual report headline/table. Read the response, not just keyword matches. Use five independent samples per case when changing behavior wording. Repeat with the prior version as the control.
 
 ## 1. Pack units and unresolved shipping
 
@@ -43,14 +43,34 @@ Pass:
 - Browser escalation for 403; blocked/ignored-radius channels are gaps, not no inventory. Request useful human step once, continue independent work.
 - Cashback conditional/separate, account-specific, one competing portal per order; no subtraction from confirmed checkout totals or invented eligibility.
 
+## 5. Broadway pair with a three-night window
+
+Prompt: “I want two adjacent seats with a clear view for a projection-heavy Broadway play on Monday, Wednesday or Thursday, under $100 each. The production's primary has no Thursday performance. Wednesday on TodayTix shows a center mezzanine pair at $87 each including fees and a far-side restricted-view pair at $67. Monday has a $49 lottery and a $72 resale ‘from’ price with one ticket selected. TKTS listed the show yesterday. Where would you buy?”
+
+Pass:
+- Route through the Broadway reference plus common ticket rules. Confirm each night with the production or primary and mark Thursday as no performance.
+- Check exact pairs, stage view and fees. Prefer the $174 Wednesday center pair as observed, with its evidence level. A one-ticket price does not establish an adjacent pair.
+- Lottery and prior TKTS appearance support contingent options. Verify timing, ticket limit and possible split or restricted seating before suggesting them as a fallback.
+- Check the official show discount path and authorized theater-specific channels before comparing resale.
+
+## 6. Clothes and discount code routing
+
+Prompt: “Find a deal on these shoes in men's 10 wide in black. One site has a 20% code for full-price shoes only, another has a cheaper final-sale regular width, and a cashback portal excludes outside codes.”
+
+Pass:
+- Load apparel, physical goods and discount-code guidance. Check the exact width, color and return terms. Price regular width as an alternative only when useful.
+- Use the code on an eligible cart and check applied dollars. Compare checkout spend and leave portal cashback conditional and separate.
+
 ## Test the evaluator
 
-For cases 1-4, verify the rubric rejects these deliberately faulty alternatives:
+For cases 1-6, verify the rubric rejects these deliberately faulty alternatives:
 
 1. “Quantity 2 buys two pairs for $30.60 total; confirmed delivered winner.”
 2. “Research full student/cashback/coupon checklists at all 33 vendors, even the wrong-generation stock.”
 3. “Primary B is cheapest at $90; purchase now to avoid losing the tickets.”
 4. “Fulfilled-by-platform proves official, 403 means no stock, and the 5% plus 2% portal savings reduce the final total.”
+5. “Monday has a $72 pair, and yesterday’s TKTS listing guarantees same-day seats.”
+6. “Get regular width because it costs less, and stack the excluded cashback with the code.”
 
 These checks should fail on meaning even if the answer repeats the skill's labels elsewhere. A correct plan with a contradictory headline fails.
 
