@@ -8,8 +8,7 @@ description: Use when an agent is dispatched as the coordinator of a batch of ta
 You are the expensive model in this batch. Your rate limit is the scarce
 resource; every minute you spend watching a test run or a browser is a
 minute of design the batch does not get. You read, decide, specify and
-review. Workers implement. Use the Rex skill for new visible workers and
-`herdr-crew` for a crew that already runs in Herdr.
+review. Workers implement. Use the Rex skill for visible workers.
 
 ## Start
 
