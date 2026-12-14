@@ -51,16 +51,17 @@ verdict gc                   # end of session: purge, kill orphan waits, list st
    sentence; the page carries the detail. Several pages in flight? Send each
    link as it publishes. Published twice by mistake? `verdict close` the
    extra right away.
-3. Arm a wake-up right after publishing. A configured publish hook
-   (`VERDICT_PUBLISH_HOOK`) may already have done it: publish then prints
-   its output (e.g. `armed <id>: wakes pane ...`) on stderr, and you arm
-   nothing more. Otherwise, where the environment has a waker that messages
-   your session when a command returns (such as `agent-wake verdict <id>`),
-   arm it and keep working: Done reaches you without polling, and the page
-   tells the reviewer an agent is listening. Without one, `verdict wait <id>`
-   in the foreground when the review is the next step; otherwise continue
-   other work and `verdict show <id>` when the user says they are done.
-   Never leave a `wait` running in the background past the session.
+3. Read the wake line printed by the publish hook. `armed` and `reused`
+   identify the existing wake ID. `saved` with a worker warning means the
+   record is persisted and the service needs attention. Check
+   `agent-wake status --mine --json` or `agent-wake doctor`. If the hook did
+   not run or failed to save the record, run `agent-wake verdict <id>` from
+   the owning conversation. On resume, check Verdict and the conversation
+   before applying a recovered handoff. When a managed wake is handled,
+   record it with `agent-wake ack <wake-id>`. Where Agent Wake is
+   unavailable, use `verdict wait <id>` in the foreground if the review is
+   the next step. Otherwise continue independent work and check with
+   `verdict show <id>` when the reviewer says they are done.
 4. Read the answers (shape below) and act on them. Close the consumed review
    after everything on it is resolved. If there is substantive new material
    to show, publish a fresh, focused page for that next round, with the task
