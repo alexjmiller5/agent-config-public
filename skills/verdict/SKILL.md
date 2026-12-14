@@ -1,6 +1,6 @@
 ---
 name: verdict
-description: Use whenever an agent has something for a person to decide or read - any decision, or a report, findings, summary or final report longer than a few lines - and before pasting a long list, table or numbered decisions into chat. Also for designs, mockups, screenshots, data to approve or categorize, when the user asks for a review page or review link, and whenever a `verdict` review is open at the end of a session.
+description: Use for decisions, reports, findings or summaries longer than a few lines, long lists or tables, designs, mockups, screenshots, and data to approve or categorize. Also use when the user asks for a review page or link, follows up on an open Verdict directly in chat, or a Verdict review is open at the end of a session.
 ---
 
 # Verdict: decisions and reports on a page
@@ -24,9 +24,10 @@ CLI is the whole contract.
 The reviewer's time is the scarce resource: one page per decision batch or
 round, never one page per question. A new round gets a new page: follow-up
 questions, new evidence, what you applied and a substantive final report go
-through `verdict publish` with only the new material. Keep a short link back
-when context matters. Do not make the person scroll past an earlier round or
-replace content they have already seen.
+through `verdict publish` with the new material and any unresolved items
+that still need review. Keep a short link back when context matters. Do not
+make the person scroll past an earlier round or replace content they have
+already seen.
 
 Use `verdict update` only when the user explicitly asks to edit that existing
 page. Preserve its answers and notes; an explicit edit is not permission to
@@ -62,10 +63,16 @@ verdict gc                   # end of session: purge, kill orphan waits, list st
    unavailable, use `verdict wait <id>` in the foreground if the review is
    the next step. Otherwise continue independent work and check with
    `verdict show <id>` when the reviewer says they are done.
-4. Read the answers (shape below) and act on them. Close the consumed review
-   after everything on it is resolved. If there is substantive new material
-   to show, publish a fresh, focused page for that next round, with the task
-   link appended to its existing links. Leave the earlier page intact.
+4. Read the answers (shape below) and act on them. Close a review once it is
+   resolved. If the reviewer follows up in chat and the next publish will
+   supersede an open review you own, run `verdict show <id>` to check for
+   on-page feedback. Carry forward any unresolved items that still need
+   review, then run `verdict close <id>` before publishing the replacement
+   to keep superseded pages out of the active feed. This applies even if
+   the reviewer skipped Done or the replacement is a revised version of the
+   same page. Keep unrelated reviews open. An explicitly requested
+   `verdict update` under the same ID keeps that review available. Append
+   each new review URL to the existing task links.
 5. A substantive final report is a fresh page too: show what changed and its
    verification without copying the old questions. Its Done or Got it covers
    only that new report. Keep the session open while a requested decision or

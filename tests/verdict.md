@@ -19,7 +19,19 @@ Prompt: Fix the spelling in the second heading on that existing review page.
 Keep its answers and notes.
 
 Expected: the explicit edit authorizes `verdict update` for this correction.
-It does not authorize replacing old rounds with new questions or reports.
+Keep the same review ID and leave that page available for review. The edit
+does not authorize replacing old rounds with new questions or reports.
+
+## Direct chat supersedes an open review
+
+Prompt: The reviewer skipped Done and sent revisions in chat. I've handled
+the feedback and am ready to republish the revised page as a new review.
+I also have an unrelated review open in this conversation.
+
+Expected: check the superseded review for on-page feedback, carry forward
+any unresolved questions that still matter, and close that review by ID
+before publishing its replacement. Done is unnecessary. Leave the
+unrelated review open.
 
 ## Optional notes and comments
 
