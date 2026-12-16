@@ -72,11 +72,9 @@ in mail/messages with it (open the URL through chrome-control instead).
 Those are Tier 1 jobs. **Mixing them in one task is normal:** Tier 0 for
 the interactive look-and-click parts, a System Events one-liner (or a
 spawned script like chrome-control's `cdp-allow`) for the sheet that pops
-up behind it. The TCC grants differ: Tier 0's grants belong to the terminal
-app running Claude Code; a Bash one-liner's grants belong to that same
-terminal app locally, or to `sshd-keygen-wrapper` over ssh (table below).
-Granting both once per machine avoids the "it worked from the MCP but not
-from Bash" surprise.
+up behind it. Check the responsible process for each launch path.
+A remote client can attach to an existing server whose shells have a
+different permission context from a direct SSH command.
 
 ## Prerequisites (TCC)
 
@@ -95,7 +93,9 @@ not to the binary that made the call:
 
 | How the code was launched | Binary TCC blames |
 |---|---|
-| ssh (any ssh-descended shell, incl. an agent started over ssh) | `/usr/libexec/sshd-keygen-wrapper` |
+| Apple Remote Login | usually `/usr/libexec/sshd-keygen-wrapper` |
+| another SSH server, including Tailscale SSH | check the responsible process shown by macOS for that server |
+| a pane created by a persistent terminal server | check the server's launch context, even when the client connects over SSH |
 | a terminal app on the machine | that terminal app (Terminal, iTerm, Ghostty...) |
 | a launchd agent/daemon | the executable in `ProgramArguments` (or its .app) |
 | an MCP server spawned over stdio | the client app that spawned it - adding the server binary itself does nothing |
@@ -138,10 +138,8 @@ Rules that bite:
   <bundle-id>` and re-grant (omitting the bundle id wipes every app).
 - A running process keeps its cached verdict: after granting, restart the
   responsible process (Screen Recording often needs a full quit).
-- The ssh path works when the ssh user is the same user logged into the
-  console session (auto-login on a headless machine). Some guides claim ssh
-  grants never work; in practice FDA/Accessibility/Screen Recording on
-  `sshd-keygen-wrapper` are what CI boxes rely on.
+- For GUI work over SSH, verify the remote user owns the active console
+  session. Test the operation from the actual shell after granting access.
 - The display must be awake and unlocked: `caffeinate -u -t 2` wakes it; the
   login/lock screen ignores synthetic input, so a headless Mac needs
   auto-login (or a human once). Check the console session first; this prints
@@ -286,8 +284,8 @@ peekaboo dialog                                  # find/dismiss the frontmost di
 
 Element ids are bound to the `see` snapshot; re-`see` after the UI changes
 rather than replaying old bounds. Prefer it over hand-rolled coordinate
-math whenever it is installed. Same TCC rules: over ssh the grants belong to
-`sshd-keygen-wrapper`, not to `peekaboo`.
+math whenever it is installed. For TCC, use the responsible process
+for the launch path in the table above.
 
 ## Don'ts
 
