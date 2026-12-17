@@ -1,6 +1,6 @@
 ---
 name: verdict
-description: Use for decisions, reports, findings or summaries longer than a few lines, long lists or tables, designs, mockups, screenshots, and data to approve or categorize. Also use when the user asks for a review page or link, follows up on an open Verdict directly in chat, or a Verdict review is open at the end of a session.
+description: Use BEFORE replying whenever the reply would ask the user for decisions or present a design, proposal or options (even in chat, even phrased as bullets), and for reports, findings or summaries longer than a few lines, long lists or tables, designs, mockups, screenshots, and data to approve or categorize. Also use when the user asks for a review page or link, follows up on an open Verdict directly in chat, or a Verdict review is open at the end of a session.
 ---
 
 # Verdict: decisions and reports on a page
