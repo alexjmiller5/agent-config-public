@@ -137,6 +137,7 @@ Alpha Vantage free returns only 100 daily closes per symbol. Tiingo gives full h
 | `data-item="id"` | something to answer or annotate; `id` becomes the key in `answers` |
 | `data-choices="a\|b\|c"` | pick one; `\|` is the only separator, any other text is fine; `data-default` names the recommendation (else the first) |
 | `data-input="placeholder"` | free-text answer |
+| `data-multiple` | with `data-choices`: pick any number; `data-default="a\|c"` recommends several (dashed outline); answer is `{"choices": [...]}` in page order |
 | `data-optional` | an optional answer; saved normally but excluded from required progress and unanswered warnings |
 | `data-section="name"` | groups page content without adding review controls (every Markdown card is a section) |
 
@@ -160,7 +161,7 @@ ids.
 
 ```json
 {"status": "done",
- "answers": {"prices": {"choice": "…", "defaulted": false}, "prices-note": {"text": "…"}},
+ "answers": {"prices": {"choice": "…", "defaulted": false}, "sources": {"choices": ["…", "…"], "defaulted": false}, "prices-note": {"text": "…"}},
  "comments": [{"item": "prices", "selector": "…", "snippet": "…", "text": "…", "at": "…"}],
  "general": "…"}
 ```
@@ -172,6 +173,9 @@ ids.
   If a required item is still unanswered, ask on a fresh follow-up page, or
   record its details for later when the task can finish without it. Never
   apply an untouched recommendation on your own.
+- A `data-multiple` item answers with `choices` (a list, possibly empty
+  after the reviewer cleared every pick) instead of `choice`. Use it only
+  when several options can genuinely apply together.
 - `defaulted: true` = the reviewer took the recommendation with an accept
   button. That is a decision; apply it.
 - A comment's `item` is the enclosing `data-item` or null; `snippet` is the
