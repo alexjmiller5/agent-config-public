@@ -32,7 +32,7 @@ stdout, scan accounting on stderr. Searches run against a local archive
 ## Commands
 
 ```bash
-G="python3 ~/.claude/skills/groupme/scripts/groupme"
+G="uv run --script ~/.claude/skills/groupme/scripts/groupme"
 $G groups                                     # {id,name,former,messages,last}: groups you are in, then groups you left
 $G chats                                      # DM threads; id is dm:<other_user_id>
 $G search <conv> 'refund|reimburs'            # case-insensitive regex over message text, newest first

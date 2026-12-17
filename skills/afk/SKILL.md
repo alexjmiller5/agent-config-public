@@ -43,7 +43,7 @@ do remains, then hand back once.
 ## Hand back
 
 - When nothing doable remains, the final message uses the `catch-up`
-  format (Done, In progress, Needs you, Remaining, Loose ends).
+  format.
 - Every assumption you made goes under Needs you, so the user can confirm
   or reverse it.
 - If the harness can send a push notification, send one line: done, plus

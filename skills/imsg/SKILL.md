@@ -127,7 +127,7 @@ imsg send --to "+15551234567" --file /absolute/path.jpg
 - E.164 phone numbers (`+1...`).
 - Verify an attachment path exists before sending it.
 - `react` targets only the most recent incoming message in a chat AND needs
-  an Accessibility grant nobody has given - treat reactions as unavailable.
+  an Accessibility grant; without it, treat reactions as unavailable.
 
 ## Gotchas
 

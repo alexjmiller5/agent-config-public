@@ -38,7 +38,7 @@ when you read it yourself.
 
 ## Iterate locally, CI after the owner confirms
 
-Measured on the build host (Apple silicon, 2026-10) against GitHub-hosted
+Measured on the build host (Apple silicon) against GitHub-hosted
 runners for the same apps:
 
 | Build | Local cold / warm | CI, push to artifact (median, worst) |
@@ -50,8 +50,7 @@ runners for the same apps:
 Local wins by one to two orders of magnitude while iterating. So:
 
 1. While iterating, build, sign and install from the build host: `just
-   build`, `just deploy`, or `scripts/sign-ios.py` into `build/` plus the
-   `just ota` and the install; macOS `just install`. Never push, tag or dispatch
+   build`, `just deploy`, or `scripts/sign-ios.py` into `build/` followed by `just ota`; on macOS, `just install`. Never push, tag or dispatch
    CI only to get an installable build. Request a secret-manager unlock up
    front when local signing needs one.
 2. Before a long local build: at least 15 GB free, one build at a time on a
@@ -270,9 +269,7 @@ After publication, three phone install paths remain available:
    agent's apps share the page: a new app is appended, a newer build of the
    same app replaces its entry, entries expire after 48 h (`OTA_TTL_HOURS`),
    and the page server removes itself once the list is empty. Hand over the
-   URL and confirm with the owner that the app updated. A project still
-   carrying `scripts/ota-install.sh` predates the shared page: copy the
-   template's `ota-install.py` in rather than running the old script.
+   URL and confirm with the owner that the app updated. 
 3. **Cable.** The owner plugs the phone into the installer; the install
    command the failed recipe printed then works.
 

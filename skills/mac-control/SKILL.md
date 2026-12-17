@@ -9,7 +9,7 @@ Three tiers, cheapest first. Start at the lowest that fits.
 
 | Need | Use |
 |---|---|
-| Local Mac, interactive Claude Code session, Pro/Max plan | **Tier 0** - the built-in `computer-use` MCP (section below). Screenshots, clicks, typing, per-app approval. Runs on the machine the session is on; not available with `-p` or in background jobs. A session started over ssh (a Herdr pane on a remote Mac) counts as local to that Mac. |
+| Local Mac, interactive Claude Code session, Pro/Max plan | **Tier 0** - the built-in `computer-use` MCP (section below). Screenshots, clicks, typing, per-app approval. Runs on the machine the session is on; not available with `-p` or in background jobs. A session started over ssh (a terminal pane on a remote Mac) counts as local to that Mac. |
 | Any Mac reachable from a shell (ssh to a headless mini, cron, background sessions) | **Tier 1** - stock macOS: `screencapture` for eyes, System Events (osascript) for hands. No install. This skill's core. |
 | Heavy or repeated UI work on that machine: annotated screenshots with element IDs, semantic clicks, background delivery without stealing focus | **Tier 2** - [Peekaboo](https://github.com/steipete/Peekaboo) CLI (`brew install openclaw/tap/peekaboo`, macOS 15+, MIT). |
 
@@ -122,8 +122,7 @@ Grant that binary, once, in System Settings → Privacy & Security:
   form exists for path clients; it wipes every app's Automation grants, so
   check the table first), then fire the request with a long timeout
   (`osascript -e 'with timeout of 600 seconds' -e 'tell application
-  "System Events" to get name of every process' -e 'end timeout'`) so the
-  dialog stays up until a human clicks Allow over Screen Sharing.
+  "System Events" to get name of every process' -e 'end timeout'`) so the dialog stays up until it is answered (see the standing authorization above).
 
 Rules that bite:
 
@@ -294,6 +293,5 @@ for the launch path in the table above.
   the one worthwhile install.
 - Never hard-code screen coordinates in a script; read positions from the
   accessibility tree at run time (windows move, displays change).
-- Never edit `TCC.db` directly (needs SIP off, breaks on updates); grants are
-  the human's, MDM profiles are the only codified alternative.
+- Never edit `TCC.db` directly (needs SIP off, breaks on updates); grant through the prompts above; MDM profiles are the only codified alternative.
 - Browser content: chrome-control (CDP), not clicks on pixels.

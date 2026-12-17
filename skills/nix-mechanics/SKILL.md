@@ -14,8 +14,7 @@ anything.
 Option-name discovery is the painful part of nix-darwin/home-manager work. In
 order of preference:
 
-1. **mcp-nixos MCP server** (available - registered in
-   `skills/mcp/.mcp.json`): API search over nixpkgs packages,
+1. **mcp-nixos MCP server** (if available): API search over nixpkgs packages,
    NixOS options, **home-manager options, and nix-darwin options**. Use it
    first for "does option X exist" and "what's this package called".
 2. **CLI, zero install:**

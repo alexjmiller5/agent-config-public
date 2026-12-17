@@ -42,7 +42,7 @@ Key selectors: `--person` `--album` `--folder` `--keyword` `--label`
 `--regex REGEX TEMPLATE` (regex over any template value)
 `--query-eval 'photo.favorite'` (arbitrary python over PhotoInfo).
 
-## Output - never dump full `--json` (89k photos!)
+## Output - never dump full `--json` (libraries run to tens of thousands of photos)
 
 - `--count` - just the number.
 - `--field uuid "{uuid}" --field name "{original_name}"` - chosen columns.

@@ -1,5 +1,6 @@
+#!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.13"
 # dependencies = ["playwright>=1.48,<2"]
 # ///
 """Bounded exploratory walk on one caller-owned Chrome target. No tabs are created."""

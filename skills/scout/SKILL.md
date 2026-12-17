@@ -5,7 +5,7 @@ description: Use when the user wants to deeply understand a technology space, in
 
 # Scout
 
-Produce a decision-grade landscape briefing on an industry / technology / tool category / API type: how the space works, how it got here, who the contenders are, and what the user specifically should use. Saved to Notion so the research is reusable.
+Produce a decision-grade landscape briefing on an industry / technology / tool category / API type: how the space works, how it got here, who the contenders are, and what the user specifically should use. 
 
 ## Process
 

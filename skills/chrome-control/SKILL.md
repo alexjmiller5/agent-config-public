@@ -107,7 +107,7 @@ is the only reason to have more than one.
 
 **Group cleanup is part of finishing the task.** Keep every group name you
 create and run `--close` for each before your final response, including when
-a browser attempt fails or is abandoned. Follow "Close what you open" below.
+a browser attempt fails or is abandoned. Steps are under "Remove your groups and close what you open" below.
 
 How it works: CDP has no tab-group API, so the script opens a hidden
 target on an installed extension's origin and calls `chrome.tabs` /
@@ -389,8 +389,7 @@ port only when isolation between sites is actually wanted.
 # the remote host runs one Chrome at login, e.g. (macOS launchd agent):
 #   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
 #     --user-data-dir=$HOME/.local/share/agent-chrome --remote-debugging-port=9222 --no-first-run
-# locally: forward the port, then drive 127.0.0.1:9222 exactly like Tier 3
-ssh -N -L 9222:127.0.0.1:9222 <host> &
+# locally: forward it to 9223 as in the recipe at the top
 ```
 
 Rules that make this work:
@@ -431,11 +430,10 @@ Rules that make this work:
   driver). Do this BEFORE the user leaves; keep any local run going until
   the remote one is confirmed writing, then stop the local one.
 - **Plain `ssh host 'nohup cmd &'` is NOT enough on macOS** - the process
-  dies with the ssh session (so did a `screen -dmS` session, observed
-  2026-09-06). What survives: a declared launchd agent for anything
+  dies with the ssh session (so does a `screen -dmS` session). What survives: a declared launchd agent for anything
   permanent (the shared Chrome itself), and for a one-off driver a
-  transient launchd job: `launchctl submit -l <label> -- /bin/bash
-  <script>`. launchd jobs start with a bare PATH - `export PATH=…` at the
+  transient launchd job: `launchctl submit -l <label> -- /bin/bash <script>`, which reruns the
+  script whenever it exits, so end it with `launchctl remove <label>`. launchd jobs start with a bare PATH - `export PATH=…` at the
   top of the script or every nix/homebrew binary (node!) silently fails
   as "" output. Check the job with `launchctl list | grep <label>`, remove
   with `launchctl remove <label>`. (`open -na "Google Chrome" --args …`
@@ -467,8 +465,7 @@ window and crop. `--virtual-time-budget` gives client-side JS (charts, fetches)
 time to settle before capture. A page behind a login on the local real
 profile is `cdp-act.mjs`'s `{"shot":...}` step (Tier 2).
 
-0. **`chrome-cli execute` quirks** (chrome-cli 1.9 / Chrome 139, observed
-   2026-08-25): (a) a non-string result crashes it
+0. **`chrome-cli execute` quirks** (chrome-cli 1.9): (a) a non-string result crashes it
    (`NSInvalidArgumentException`) - end every script with a string
    expression; (b) scripts beyond ~1000 chars silently no-op (empty output,
    nothing runs) - keep each call short or inject a `<script>` element;

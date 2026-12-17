@@ -41,10 +41,7 @@ Edit / Delete / Move / Export
 
 ## osascript primitives (canonical mechanics)
 
-For inbox triage, use the workspace's guarded per-note reader. Check titles
-before body access, withhold bodies containing a standalone `#keep` line, and
-reconcile existing captures before acting. Avoid bulk body exports, which expose
-protected notes before their markers can be checked.
+The `#keep` rule above applies here too: check titles before body access.
 
 Creation date of a note (for backdating retroactive entries):
 

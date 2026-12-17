@@ -7,8 +7,7 @@ description: Use when creating, rewriting or improving an agent skill (a SKILL.m
 
 Build a skill by stealing first. Whatever skill you are about to write, other
 people have written a version of it; the best ideas from those versions plus a
-baseline test beat a blank page. Three phases, in order: **steal**, **design**,
-**test**. Each ends on a completion criterion; do not start the next before it
+baseline test beat a blank page. Four phases, in order: **steal**, **baseline**, **design**, **test**. Each ends on a completion criterion; do not start the next before it
 holds.
 
 ## 0. Should this be a skill?
@@ -84,6 +83,28 @@ Done when: every prompt has a recorded baseline and every failure a planned fix.
 
 ## 3. Design
 
+Start from [assets/SKILL.md](assets/SKILL.md).
+
+### Kinds
+
+Pick one; it decides the sections. Two kinds in one draft usually means two
+skills, or a section that belongs in `references/`.
+
+| Kind | Holds | Must have |
+|---|---|---|
+| Tool guide | how to drive one CLI, app or API | the everyday commands, then Gotchas; leaves the rest to `--help` |
+| Procedure | the steps of one job | a checkable end to every step, and Done when |
+| Map | facts about the user's systems or data | stable IDs, and which source wins; never how-to |
+| Rules | a standard to follow | each rule with its reason |
+| Wrapper | nothing of its own | the skills to read; used to pair public mechanics with a private map |
+
+### Needs
+
+When a skill needs more than a plain shell, its first line after the title is
+`**Needs:**` with the programs, sign-ins, permissions and machine. An agent
+then finds out before step one, not at step six. Name a tool only there and
+where it is used; installing it is the host configuration's job.
+
 ### Frontmatter
 
 - `name`: lowercase letters, digits, single hyphens, at most 64 chars, equal
@@ -139,8 +160,13 @@ skill-name/
   `references/`, linked straight from SKILL.md (one level deep) with the
   condition for reading it. A table of contents tops any reference over 100
   lines.
-- Scripts handle their own errors, are invoked through their interpreter
-  (`python3 scripts/x.py`), and are run once before shipping.
+- Python scripts start from [assets/script.py](assets/script.py): the uv header
+  names the Python version and every dependency, so they run the same on any
+  machine. Run them as `uv run --script scripts/x.py`, never `python3` or
+  `pip`. Modules that are only imported need no header. Tests sit beside the
+  script as `test_x.py` and run the same way.
+- Scripts handle their own errors and are run once before shipping. One that
+  grows commands, config or a second user becomes its own CLI project.
 - Create only the directories you use. No README, changelog or install guide
   inside the skill.
 - Name other skills by name, as optional ("if available").
@@ -153,7 +179,8 @@ Done when: the draft addresses every baseline failure and nothing else.
 
 ## 4. Test
 
-1. **Validate**: `uvx --from skills-ref agentskills validate <skill-dir>`.
+1. **Validate**: `uv run --script scripts/check.py <library folder>` (house
+   standard) and `uvx --from skills-ref agentskills validate <skill-dir>`.
    Fix everything except deliberate harness-specific fields.
 2. **Green**: rerun the baseline prompts in fresh subagents **with** the skill
    (same turn as a new baseline run). Give the subagent only the prompt and

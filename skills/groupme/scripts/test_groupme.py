@@ -1,4 +1,9 @@
-"""Offline tests for the groupme script: python3 -m unittest test_groupme (from this directory)."""
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.13"
+# dependencies = []
+# ///
+"""Offline tests for the groupme script: uv run --script test_groupme.py."""
 
 import importlib.machinery
 import importlib.util

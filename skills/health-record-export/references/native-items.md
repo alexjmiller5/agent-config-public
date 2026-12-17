@@ -121,7 +121,7 @@ browser tab, verify the patient/profile, and obtain that exact CDP target ID.
 With Node 22+ and `uv` available:
 
 ```sh
-uv run scripts/mychart_documents.py --port <local-or-forwarded-CDP-port> \
+uv run --script scripts/mychart_documents.py --port <local-or-forwarded-CDP-port> \
   --target '<owned-target-id>' --source '<confirmed-institution-label>' \
   --out-dir '<private-temporary-directory>'
 ```

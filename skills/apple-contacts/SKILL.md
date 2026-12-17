@@ -1,6 +1,6 @@
 ---
 name: apple-contacts
-description: "Read, search, create, update, or delete Apple Contacts (Contacts.app / iCloud address book) from the shell on macOS, including bulk exports and importing contacts into the Notion People DB. Use for any task touching the user's contacts, phone numbers, the address book, or 'who is X' lookups."
+description: "Read, search, create, update, or delete Apple Contacts (Contacts.app / iCloud address book) from the shell on macOS, including bulk exports. Use for any task touching the user's contacts, phone numbers, the address book, or 'who is X' lookups."
 ---
 
 # Apple Contacts
@@ -133,7 +133,7 @@ Confirm with the user before deleting or bulk-editing real contacts.
 
 Apple's official API, reachable with NO signed binary - a `uv run` script is
 the TCC subject and inherits the terminal's existing Contacts grant
-(`authorizationStatusForEntityType_` returns 3 here). PEP 723 header:
+ (`authorizationStatusForEntityType_` returns 3 when granted). PEP 723 header:
 `dependencies = ["pyobjc-framework-Contacts"]`.
 
 Worth it only for **bulk writes** (one `CNSaveRequest` batches many changes vs
@@ -145,29 +145,3 @@ Two footguns it removes: yearless birthdays come back as
 `NSDateComponentUndefined` instead of the 1604 sentinel, and
 `CNLabeledValue.localizedStringForLabel_()` turns `_$!<Mobile>!$_` into
 `mobile` (custom labels pass through unchanged).
-
-## Importing into the Notion People DB
-
-The People DB holds the user's standardized person format - get its
-data_source_id and schema from the workspace-map skill in your setup
-and read that before writing to it. Ad-hoc import flow:
-
-1. Bulk-export via the sqlite query above (add socials/URLs from
-   [references/sqlite.md](references/sqlite.md) as needed).
-2. **Dedup first**: query People by name (`title contains` first+last, also
-   check Nickname) before creating - never blind-create.
-3. Map fields:
-
-| Apple Contacts | People DB property |
-|---|---|
-| first + last name | Name (title, "First Last") + First Name + Last Name |
-| middle name / nickname | Middle Name / Nickname |
-| organization | Company |
-| job title | Position Title |
-| birthday (with year) | Birthday (date) |
-| birthday (year 1604 = yearless) | Slightly Known Birthday (rich_text, "MM-DD") |
-| social profiles / URLs (Instagram, LinkedIn, Facebook) | Instagram / LinkedIn URL / Facebook |
-| groups | Tags (multi_select) |
-
-Phones, emails, and postal addresses have no People DB property - they stay
-in Apple Contacts by design; don't invent properties for them.

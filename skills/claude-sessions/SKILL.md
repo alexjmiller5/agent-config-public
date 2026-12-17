@@ -7,7 +7,7 @@ description: Finds and recovers content from Claude Code session history files. 
 
 Claude Code writes every session as JSONL at
 `~/.claude/projects/<encoded-project-path>/<session-id>.jsonl`. Everything
-below is `jq`/`rg` over those files - no tooling to install.
+below is `jq`/`rg` over those files - needs only `jq` and `rg`.
 
 ## Finding the project directory
 
