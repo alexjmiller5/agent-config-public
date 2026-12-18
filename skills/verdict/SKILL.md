@@ -17,7 +17,7 @@ CLI is the whole contract.
 | On a page | In chat |
 |---|---|
 | every decision you need from the person, with its evidence and your recommendation | the link, plus one sentence on what you need |
-| any report longer than a few lines: findings, a summary, what you applied, the final report of a task | a one-line answer to a direct question |
+| any reply longer than about three lines: findings, explanations and answers to direct questions, a summary, what you applied, the final report of a task | a one-line answer to a direct question; a longer answer is a page |
 | designs, mockups, screenshots, rows to approve or categorize | a short status line while you work |
 | | one quick blocking question mid-task, through the harness's own question prompt when it has one |
 
