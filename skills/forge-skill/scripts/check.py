@@ -71,7 +71,7 @@ def check(folder):
                 warnings.append(f"{where}: dated history ({DATED.search(prose)[0]})")
             if public and HOME_PATH.search(body):
                 errors.append(f"{where}: home folder path in a public skill ({HOME_PATH.search(body)[0]})")
-        elif path.suffix == ".py" or (not path.suffix and os.access(path, os.X_OK)):
+        elif path.suffix in ("", ".py") and path.name[0] != ".":
             code = path.read_text(errors="replace")
             if is_python_script(path, code):
                 if not code.startswith(HEADER):

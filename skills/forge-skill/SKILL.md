@@ -165,8 +165,22 @@ skill-name/
   machine. Run them as `uv run --script scripts/x.py`, never `python3` or
   `pip`. Modules that are only imported need no header. Tests sit beside the
   script as `test_x.py` and run the same way.
-- Scripts handle their own errors and are run once before shipping. One that
-  grows commands, config or a second user becomes its own CLI project.
+- Scripts handle their own errors and are run once before shipping.
+- JavaScript scripts use only the runtime's built-in modules; shell scripts
+  stay short wrappers. A script that needs packages is Python under uv.
+- Where code lives is decided by size, shared code and who runs it, not by
+  how personal it is:
+
+  | Signal | Home |
+  |---|---|
+  | One file, run by an agent, sharing no code with other scripts | a uv script in the skill |
+  | Several commands sharing a data model or helpers, a real test suite, or run by a schedule, another app or a human | its own CLI repo, packaged for install |
+  | Two skills need the same logic | that logic becomes a CLI the skills call |
+
+  Never build a shared library folder for skills: uv already caches packages
+  across scripts, and a shared module lets a change for one skill break
+  another. Scripts that start copying helpers from each other are the signal
+  to graduate.
 - Create only the directories you use. No README, changelog or install guide
   inside the skill.
 - Name other skills by name, as optional ("if available").
