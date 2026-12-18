@@ -3,7 +3,8 @@
 # named test_*.py or test-*.mjs, plus every script in tests/.
 # Marker comments inside a test file: "test-requires: macos" skips it on other
 # systems; "test-requires: browser" marks a test that needs a live Chrome and
-# its arguments, so it only runs by hand.
+# its arguments, so it only runs by hand; "test-requires: <command>" skips it
+# where that command is not installed.
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 out=$(mktemp)
@@ -22,9 +23,12 @@ run() { # run <label> <directory> <command...>
 
 for root in "${@:-$here}"; do
   while read -r t; do
-    case "$(grep -o 'test-requires: [a-z]*' "$t" | head -1)" in
-      *browser) skipped=$((skipped + 1)); continue ;;
-      *macos) [ "$(uname)" = Darwin ] || { skipped=$((skipped + 1)); continue; } ;;
+    requires=$(grep -o 'test-requires: [a-z-]*' "$t" | head -1)
+    case "${requires#test-requires: }" in
+      "") ;;
+      browser) skipped=$((skipped + 1)); continue ;;
+      macos) [ "$(uname)" = Darwin ] || { skipped=$((skipped + 1)); continue; } ;;
+      *) command -v "${requires#test-requires: }" >/dev/null || { skipped=$((skipped + 1)); continue; } ;;
     esac
     name=$(basename "$t")
     case "$t" in
