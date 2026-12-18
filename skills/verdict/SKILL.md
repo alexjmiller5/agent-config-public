@@ -54,10 +54,7 @@ verdict gc                   # end of session: purge, kill orphan waits, list st
    extra right away.
 3. Read the wake line printed by the publish hook. `armed` and `reused`
    identify the existing wake ID. `saved` with a worker warning means the
-   record is persisted and the service needs attention. A wake line that
-   says there is no live delivery (Claude in Rex) means: start
-   `verdict wait <id>` as a background command right away; its exit is
-   what wakes you when the reviewer presses Done. Check
+   record is persisted and the service needs attention. Check
    `agent-wake status --mine --json` or `agent-wake doctor`. If the hook did
    not run or failed to save the record, run `agent-wake verdict <id>` from
    the owning conversation. On resume, check Verdict and the conversation
