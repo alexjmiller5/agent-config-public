@@ -56,6 +56,8 @@ op read --no-newline 'op://<vault-id>/<item-id>/<file-id>'
 op document get '<document-id>' --vault '<vault-id>'
 ```
 
+Read a Document item's bytes with `op document get`. `op read` on a Document
+returns text-decoded bytes, so a ZIP comes back corrupted and larger.
 Pipe downloaded bytes into a hash computation, never into the transcript.
 `op read` adds a newline unless `--no-newline` is supplied, which otherwise
 breaks byte comparisons. Check command exit status as well as hashes. Keep
