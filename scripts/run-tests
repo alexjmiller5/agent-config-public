@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Run every test under the given repo roots (default: this repo): skill tests
+# named test_*.py or test-*.mjs, plus every script in tests/.
+# Marker comments inside a test file: "test-requires: macos" skips it on other
+# systems; "test-requires: browser" marks a test that needs a live Chrome and
+# its arguments, so it only runs by hand.
+set -uo pipefail
+here=$(cd "$(dirname "$0")/.." && pwd)
+out=$(mktemp)
+trap 'rm -f "$out"' EXIT
+ran=0 skipped=0 failed=0
+
+run() { # run <label> <directory> <command...>
+  local label=$1 directory=$2
+  shift 2
+  ran=$((ran + 1))
+  (cd "$directory" && "$@") >"$out" 2>&1 && return
+  failed=$((failed + 1))
+  echo "FAILED $label"
+  tail -15 "$out"
+}
+
+for root in "${@:-$here}"; do
+  while read -r t; do
+    case "$(grep -o 'test-requires: [a-z]*' "$t" | head -1)" in
+      *browser) skipped=$((skipped + 1)); continue ;;
+      *macos) [ "$(uname)" = Darwin ] || { skipped=$((skipped + 1)); continue; } ;;
+    esac
+    name=$(basename "$t")
+    case "$t" in
+      *.py) run "$t" "$(dirname "$t")" uv run --quiet --script "$name" ;;
+      *.mjs) run "$t" "$(dirname "$t")" node --test "$name" ;;
+      *.sh) run "$t" "$(dirname "$t")" sh "$name" ;;
+    esac
+  done < <(
+    find "$root/skills" -type f \( -name 'test_*.py' -o -name 'test[-_]*.mjs' \) -not -path '*/node_modules/*' | sort
+    [ -d "$root/tests" ] && find "$root/tests" -type f \( -name '*.py' -o -name '*.sh' \) | sort
+  )
+done
+
+echo "$ran run, $skipped skipped, $failed failed"
+[ "$failed" -eq 0 ]

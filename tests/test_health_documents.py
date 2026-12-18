@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.13"
+# dependencies = ["httpx>=0.28", "pytest>=8"]
+# ///
 import importlib.util
 import json
 import os
@@ -240,3 +244,7 @@ def test_incomplete_final_receipt_can_be_recovered_without_losing_prior_receipts
             == []
         )
     assert ledger.read_text() == json.dumps(previous) + "\n"
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-q", "-p", "no:cacheprovider"]))

@@ -3,6 +3,7 @@
 # requires-python = ">=3.13"
 # dependencies = ["playwright>=1.48,<2"]
 # ///
+# test-requires: browser
 """Local-fixture integration tests; caller supplies a disposable, grouped CDP tab."""
 
 import argparse

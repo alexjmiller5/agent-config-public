@@ -1,4 +1,5 @@
 // Smoke check: node test-cdp-output.mjs <port> <targetId>
+// test-requires: browser
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 const [port, target] = process.argv.slice(2);
