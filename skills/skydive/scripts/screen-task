@@ -1,0 +1,263 @@
+#!/usr/bin/env python3
+"""Hand one screen task to ChatGPT's Skydive launcher on this Mac and return its answer.
+
+One task at a time per machine (file lock, waits in line). Prints one JSON object:
+{"status": "done|needs-input|failed|timeout|error", "text": "..."}; exit 0/10/1/124/2.
+"""
+import argparse, fcntl, json, os, plistlib, re, subprocess, sys, tempfile, time
+
+LIMITS = {
+    "spend": "spend money, place orders or start paid trials",
+    "messages": "send messages, email or posts",
+    "delete": "delete data",
+}
+APP = 'application id "com.openai.sky.dive"'
+BOX = '''
+on box()
+  tell application "System Events"
+    if not (exists process "Skydive") then return missing value
+    tell process "Skydive"
+      if not (exists window "Skydive Launcher") then return missing value
+      set els to entire contents of window "Skydive Launcher"
+      repeat with e in els
+        if role of e is "AXTextArea" then return e
+      end repeat
+    end tell
+  end tell
+  return missing value
+end box
+'''
+READY = BOX + '''
+set b to box()
+if b is missing value then return "no-launcher"
+tell application "System Events" to return "focused=" & (focused of b as text)
+'''
+# Keys go out only while the launcher's box holds focus, and Return only after the paste is read back.
+SUBMIT = BOX + '''
+on boxText()
+  -- the launcher rebuilds its elements when the text wraps, so look the box up again each time
+  repeat 10 times
+    try
+      set b to box()
+      if b is missing value then return missing value
+      tell application "System Events" to return (value of b as text)
+    on error
+      delay 0.2 -- caught it mid-rebuild
+    end try
+  end repeat
+  return missing value
+end boxText
+on run argv
+  set b to box()
+  if b is missing value then return "no-launcher"
+  tell application "System Events"
+    if not (focused of b) then return "not-focused"
+    -- With Skydive frontmost a key the launcher does not take is dropped instead of reaching another app.
+    set frontmost of process "Skydive" to true
+    delay 0.3
+    if not (frontmost of process "Skydive") then return "not-frontmost"
+    try
+      set old to the clipboard
+    on error
+      set old to ""
+    end try
+    set the clipboard to (item 1 of argv)
+  end tell
+  set got to false
+  repeat 3 times
+    tell application "System Events"
+      if not (frontmost of process "Skydive") then exit repeat
+      keystroke "a" using command down -- replaces text left over from an unsent task
+      keystroke "v" using command down
+    end tell
+    delay 0.5
+    if boxText() is (item 1 of argv) then
+      set got to true
+      exit repeat
+    end if
+  end repeat
+  tell application "System Events" to set the clipboard to old
+  if not got then return "paste-not-received"
+  tell application "System Events"
+    if not (frontmost of process "Skydive") then return "not-frontmost"
+    key code 36
+  end tell
+  repeat 15 times
+    delay 0.2
+    if boxText() is "" then return "submitted"
+  end repeat
+  return "not-accepted"
+end run
+'''
+OVERLAYS = '''
+ObjC.import('CoreGraphics');
+function run() {
+  const l = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(1, 0)));
+  return l.filter(w => w.kCGWindowOwnerName === 'Skydive' && !w.kCGWindowName).map(w => w.kCGWindowNumber).join(' ');
+}
+'''
+
+
+OCR = '''
+ObjC.import('Vision');
+function run(argv) {
+  const req = $.VNRecognizeTextRequest.alloc.init;
+  const handler = $.VNImageRequestHandler.alloc.initWithURLOptions($.NSURL.fileURLWithPath(argv[0]), $.NSDictionary.dictionary);
+  handler.performRequestsError($.NSArray.arrayWithObject(req), null);
+  const res = req.results, out = [];
+  for (let i = 0; i < res.count; i++) out.push(res.objectAtIndex(i).topCandidates(1).objectAtIndex(0).string.js);
+  return out.join(' ');
+}
+'''
+
+
+def osa(script, *args, lang=None, errors=False):
+    cmd = ["osascript"] + (["-l", lang] if lang else []) + ["-e", script, *args]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    return r.stdout.strip() or (r.stderr.strip()[-200:] if errors else "")
+
+
+def build_prompt(task, allow=(), answers=()):
+    banned = [text for key, text in LIMITS.items() if key not in allow]
+    lines = [
+        "Another AI agent is sending you this task for the owner of this Mac. Nobody is watching the screen.",
+        "You already have approval for every click, keystroke and dialog the task needs. Never pause to ask permission.",
+    ]
+    if banned:
+        lines.append("Never " + "; never ".join(banned) + ".")
+    lines += [
+        "If you cannot continue without information, stop and reply with one line starting with NEED: and your question.",
+        "When finished, reply with one line starting with DONE: and the result in at most two short sentences.",
+        "If the task cannot be done, reply with one line starting with FAIL: and the reason.",
+    ]
+    lines += [f"Answer to your earlier question: {a}" for a in answers]
+    return " ".join(lines) + " Task: " + task.strip()
+
+
+def parse_reply(text):
+    m = re.search(r"\b(DONE|NEED|FAIL)\s*:\s*(.*)", text, re.S)
+    if not m:
+        return None
+    status = {"DONE": "done", "NEED": "needs-input", "FAIL": "failed"}[m.group(1)]
+    return status, " ".join(m.group(2).split())
+
+
+def hotkey():
+    """The launcher shortcut as Skydive stores it (default Control+Space)."""
+    code, mods = 49, 262144
+    try:
+        raw = subprocess.run(["defaults", "export", "com.openai.Tinysky", "-"], capture_output=True, timeout=10).stdout
+        sc = json.loads(plistlib.loads(raw)["skydive.launcherShortcut"])
+        code, mods = sc["keyCode"], sc["modifiers"]
+    except Exception:
+        pass
+    names = [n for bit, n in ((131072, "shift down"), (262144, "control down"), (524288, "option down"), (1048576, "command down")) if mods & bit]
+    return f'tell application "System Events" to key code {code} using {{{", ".join(names)}}}'
+
+
+def quit_skydive():
+    osa(f"tell {APP} to quit")
+    for _ in range(30):
+        if subprocess.run(["pgrep", "-qf", "Skydive.app/Contents/MacOS/Skydive"]).returncode:
+            return
+        time.sleep(0.2)
+
+
+def fresh_launcher():
+    # Only a newly started Skydive gives its launcher the keyboard; a reopened one does not.
+    quit_skydive()
+    osa(hotkey())
+    for _ in range(60):
+        if osa(READY) == "focused=true":
+            return True
+        time.sleep(0.2)
+    return False
+
+
+def read_overlay():
+    """Skydive draws its reply as a caption in an overlay window with no accessibility text: capture that window alone and read it."""
+    shot, text = os.path.join(tempfile.gettempdir(), f"skydive-overlay-{os.getpid()}.png"), []
+    for wid in osa(OVERLAYS, lang="JavaScript").split():
+        if subprocess.run(["screencapture", "-x", "-l", wid, shot], capture_output=True, timeout=20).returncode == 0:
+            text.append(osa(OCR, shot, lang="JavaScript"))
+    try:
+        os.remove(shot)
+    except OSError:
+        pass
+    return " ".join(t for t in text if t)
+
+
+def take_lock(path, wait):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    f = open(path, "a+")
+    deadline = time.time() + wait
+    while True:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)  # freed by the OS if this process dies
+            f.seek(0); f.truncate()
+            f.write(f"pid={os.getpid()} cwd={os.getcwd()} since={time.strftime('%H:%M:%S')}\n"); f.flush()
+            return f
+        except BlockingIOError:
+            if time.time() >= deadline:
+                f.seek(0)
+                return f.read().strip() or "another agent"
+            time.sleep(2)
+
+
+def self_test():
+    p = build_prompt("x", allow=["spend"], answers=["blue"])
+    assert "spend money" not in p and "delete data" in p and "send messages" in p and "blue" in p and p.endswith("Task: x")
+    assert "Never spend" in build_prompt("x") and "Never " not in build_prompt("x", allow=list(LIMITS)).split("NEED")[0].split("permission.")[1]
+    assert parse_reply("noise DONE: Saved the\nfile.") == ("done", "Saved the file.")
+    assert parse_reply("NEED : which account?") == ("needs-input", "which account?")
+    assert parse_reply("FAIL: no such app") == ("failed", "no such app")
+    assert parse_reply("I'll check the Dock") is None
+    print("ok")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("task", nargs="?")
+    ap.add_argument("--allow", action="append", default=[], choices=list(LIMITS), help="lift one standing limit; repeatable")
+    ap.add_argument("--answer", action="append", default=[], help="answer to a NEED: question from an earlier run; repeatable")
+    ap.add_argument("--timeout", type=int, default=180, help="seconds Skydive may work (default 180)")
+    ap.add_argument("--wait", type=int, default=600, help="seconds to wait in line for the screen (default 600)")
+    ap.add_argument("--debug", action="store_true", help="print each overlay read to stderr")
+    ap.add_argument("--self-test", action="store_true")
+    a = ap.parse_args()
+    if a.self_test:
+        return self_test()
+    if not a.task:
+        ap.error("task is required")
+
+    def finish(status, text, code):
+        print(json.dumps({"status": status, "text": text}))
+        return code
+
+    state = os.path.join(os.environ.get("XDG_STATE_HOME", os.path.expanduser("~/.local/state")), "skydive", "lock")
+    lock = take_lock(state, a.wait)
+    if isinstance(lock, str):
+        return finish("error", f"screen busy past {a.wait}s, held by {lock}", 2)
+    try:
+        if not fresh_launcher():
+            return finish("error", "Skydive launcher did not open with keyboard focus", 2)
+        sent = osa(SUBMIT, build_prompt(a.task, a.allow, a.answer), errors=True)
+        if sent != "submitted":
+            return finish("error", f"could not submit: {sent or 'no reply from System Events'}", 2)
+        deadline, seen, last = time.time() + a.timeout, "", None
+        while time.time() < deadline:
+            time.sleep(1)
+            seen = read_overlay() or seen
+            if a.debug:
+                print(time.strftime("%H:%M:%S"), repr(osa(OVERLAYS, lang="JavaScript")), repr(seen[:200]), file=sys.stderr)
+            reply = parse_reply(seen)
+            if reply and reply == last:  # the caption types itself out: wait until two reads agree
+                return finish(*reply, {"done": 0, "needs-input": 10, "failed": 1}[reply[0]])
+            last = reply
+        return finish("timeout", seen, 124)
+    finally:
+        quit_skydive()  # closes the launcher and stops whatever Skydive was still doing
+
+
+if __name__ == "__main__":
+    sys.exit(main())
