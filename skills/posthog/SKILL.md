@@ -14,8 +14,14 @@ Use the official `posthog-cli api` through the installed PATH command.
    `api info <tool>`, and follow every `api schema` drill-down hint before
    constructing JSON. Then use `api call --json <tool> '<json>'`.
 3. Establish the intended project ID, timezone, metric definition, and date
-   boundaries. Set `POSTHOG_CLI_PROJECT_ID` explicitly on project calls;
-   separate CLI invocations do not share an MCP session's selected project.
+   boundaries. Set both `POSTHOG_CLI_ORGANIZATION_ID` and
+   `POSTHOG_CLI_PROJECT_ID` on every project call. With the project ID alone
+   the CLI silently uses the account's default project, and `switch-project`
+   does not carry over to the next invocation. Get the IDs from
+   `organizations-get` and `projects-get`.
+4. Before the first query, run `api call --json project-get '{}'` with the
+   same variables and check the returned `id`. Zero events in a project that
+   should have traffic usually means the wrong project was read.
 
 ## Upstream workflow skills
 
@@ -42,8 +48,8 @@ Return the artifact URLs provided by PostHog.
 ## Authentication
 
 An installed credential wrapper may already handle authentication. Use
-`POSTHOG_CLI_API_KEY`, `POSTHOG_CLI_HOST`, and `POSTHOG_CLI_PROJECT_ID` for
-explicit overrides. A publishable `phc_` ingestion token cannot query private
+`POSTHOG_CLI_API_KEY`, `POSTHOG_CLI_HOST`, `POSTHOG_CLI_ORGANIZATION_ID`, and
+`POSTHOG_CLI_PROJECT_ID` for explicit overrides. A publishable `phc_` ingestion token cannot query private
 analytics; `POSTHOG_HOST` may also name an ingestion endpoint. Avoid mixing
 app instrumentation settings into CLI configuration. A personal API key can
 be supplied through the environment without `posthog-cli login` or a local
