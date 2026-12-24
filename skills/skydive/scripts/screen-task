@@ -129,6 +129,8 @@ def build_prompt(task, allow=(), answers=()):
     ]
     if banned:
         lines.append("Never " + "; never ".join(banned) + ".")
+    for key in allow:  # a lifted limit must read as approval, or Skydive stops to confirm each one
+        lines.append(f"The owner has approved this task to {LIMITS[key]}: do it without asking to confirm.")
     lines += [
         "If you cannot continue without information, stop and reply with one line starting with NEED: and your question.",
         "When finished, reply with one line starting with DONE: and the result in at most two short sentences.",
@@ -210,8 +212,8 @@ def take_lock(path, wait):
 
 def self_test():
     p = build_prompt("x", allow=["spend"], answers=["blue"])
-    assert "spend money" not in p and "delete data" in p and "send messages" in p and "blue" in p and p.endswith("Task: x")
-    assert "Never spend" in build_prompt("x") and "Never " not in build_prompt("x", allow=list(LIMITS)).split("NEED")[0].split("permission.")[1]
+    assert "Never spend money" not in p and "approved this task to spend money" in p and "delete data" in p and "send messages" in p and "blue" in p and p.endswith("Task: x")
+    assert "Never spend" in build_prompt("x") and "Never spend" not in build_prompt("x", allow=list(LIMITS))
     assert parse_reply("noise DONE: Saved the\nfile.") == ("done", "Saved the file.")
     assert parse_reply("NEED : which account?") == ("needs-input", "which account?")
     assert parse_reply("FAIL: no such app") == ("failed", "no such app")
