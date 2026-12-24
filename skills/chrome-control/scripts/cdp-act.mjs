@@ -10,6 +10,7 @@
 //   {"eval": "<js expression>"}                       -> prints the result
 //   {"click": "<js expr returning an Element>"}       -> trusted mouse click at its center
 //   {"type": "<text>"}                                -> Input.insertText into the focused element
+//   {"typeFrom": ["<cmd>", "<arg>", ...]}             -> insertText of that command's stdout; the text is never printed
 //   {"key": "Enter"|"Escape"|"Tab"}                   -> trusted key press
 //   {"keys": "<text>"}                                -> per-character trusted keyDown/char/keyUp (for editors that ignore insertText)
 //   {"shot": "<png path>"}                            -> Page.captureScreenshot of the tab
@@ -17,7 +18,7 @@
 //   {"capture": "<url substring>"}                    -> from here on, print POST bodies of matching requests
 // Output is NDJSON: {"step":i, ...result}. Zero dependencies (Node 22+ global WebSocket).
 import { readFileSync } from 'node:fs';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
@@ -75,6 +76,8 @@ ws.onopen = async () => {
       if (st.eval !== undefined) out({ step: i, eval: await ev(st.eval) });
       else if (st.click !== undefined) { const c = await clickElement(S, ev, st.click); out({ step: i, clicked: c }); }
       else if (st.type !== undefined) { await S('Input.insertText', { text: st.type }); out({ step: i, typed: st.type.length }); }
+      // Secrets: the value goes from the command straight to the page, so it is in no step file, argument or output.
+      else if (st.typeFrom !== undefined) { const t = execFileSync(st.typeFrom[0], st.typeFrom.slice(1), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).replace(/\r?\n$/, ''); if (!t) throw new Error('typeFrom command printed nothing'); await S('Input.insertText', { text: t }); out({ step: i, typedFrom: st.typeFrom[0] }); }
       else if (st.key !== undefined) { const k = KEYS[st.key]; await S('Input.dispatchKeyEvent', { type: 'keyDown', ...k }); await S('Input.dispatchKeyEvent', { type: 'keyUp', ...k }); out({ step: i, key: st.key }); }
       else if (st.keys !== undefined) { for (const ch of st.keys) { const vk = ch.toUpperCase().charCodeAt(0); await S('Input.dispatchKeyEvent', { type: 'keyDown', key: ch, windowsVirtualKeyCode: vk }); await S('Input.dispatchKeyEvent', { type: 'char', text: ch, unmodifiedText: ch, key: ch }); await S('Input.dispatchKeyEvent', { type: 'keyUp', key: ch, windowsVirtualKeyCode: vk }); await sleep(25); } out({ step: i, keys: st.keys.length }); }
       else if (st.shot !== undefined) { const { data } = await S('Page.captureScreenshot', { format: 'png' }); (await import('node:fs')).writeFileSync(st.shot, Buffer.from(data, 'base64')); out({ step: i, shot: st.shot }); }

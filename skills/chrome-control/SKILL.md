@@ -182,7 +182,8 @@ echo '{"click":"document.querySelector(\"h1\")"}' >> steps.ndjson
 ```
 
 Steps: `{"eval":"<expr>"}` `{"click":"<expr returning Element>"}`
-`{"type":"text"}` (insertText) `{"keys":"text"}` (per-character key events)
+`{"type":"text"}` (insertText) `{"typeFrom":["cmd","arg"]}` (insertText of
+that command's stdout, never printed) `{"keys":"text"}` (per-character key events)
 `{"key":"Enter|Escape|Tab"}` `{"sleep":ms}` `{"shot":"/path.png"}`
 `{"capture":"<url substr>"}` (prints matching request/response bodies)
 `{"quit":true}`. Output is NDJSON on stdout.
@@ -353,6 +354,11 @@ password. Verify that the requested account page actually loads afterward.
 One matching saved account resolves the choice. If several accounts genuinely
 match, ask which to use; never guess from the browser's signed-in accounts.
 Keep secret values out of tool output, files, process arguments and chat.
+Type a password or one-time code with `cdp-act.mjs`'s `typeFrom` step: give it
+the password manager's read command and the value goes from that command to
+the focused field without passing through you. After it, do not `eval` the
+field's value or `capture` the sign-in request: both print the secret.
+Check with `node scripts/test-cdp-typefrom.mjs <port>`.
 
 Ask the user only when a concrete step needs them: inaccessible credentials,
 provider reauthentication the supported tools cannot complete, MFA approval,
