@@ -65,9 +65,11 @@ FROM ZWAGROUPMEMBER gm JOIN ZWACHATSESSION s ON s.Z_PK = gm.ZCHATSESSION;
 '
 
 if [ $# -eq 0 ]; then
-  exec sqlite3 -cmd "$views" "$tmp/ChatStorage.sqlite"
+  sqlite3 -cmd "$views" "$tmp/ChatStorage.sqlite"
+  exit
 fi
 sql="${@: -1}"
 flags=("${@:1:$#-1}")
 [ ${#flags[@]} -eq 0 ] && flags=(-json)
-exec sqlite3 "${flags[@]}" -cmd "$views" "$tmp/ChatStorage.sqlite" "$sql"
+# No exec: it would replace this shell and skip the cleanup trap.
+sqlite3 "${flags[@]}" -cmd "$views" "$tmp/ChatStorage.sqlite" "$sql"
