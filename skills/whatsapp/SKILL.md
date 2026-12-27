@@ -160,7 +160,7 @@ wacli --json send react --to "<jid>" --id <msg_id> --reaction "👍"
   self-send may be acknowledged without landing in "Message Yourself".
 - Everything else wacli can do (search its own store, groups admin,
   channels, polls, history backfill) is documented in
-  [references/](references/) (upstream docs mirrored at v0.18.0); read the
+  [references/](references/) (upstream docs mirrored at v0.31.0); read the
   relevant file before using a command not shown here.
 
 ## Gotchas
