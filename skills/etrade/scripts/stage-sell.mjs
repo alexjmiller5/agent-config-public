@@ -45,7 +45,8 @@ async function main() {
   };
 
   if (!js('location.href').startsWith('https://us.etrade.com/')) throw new Error('target is not a signed-in E*TRADE tab');
-  js('(()=>{const u="https://us.etrade.com/etx/sp/stockplan?accountIndex=0#/sell";if(location.href===u)location.reload();else{location.href=u;setTimeout(()=>location.reload(),300)}})()');
+  // A reload clears an old preview; on another page a plain navigation already loads fresh.
+  js('(()=>{if(location.pathname==="/etx/sp/stockplan"){location.hash="#/sell";setTimeout(()=>location.reload(),300)}else location.href="https://us.etrade.com/etx/sp/stockplan?accountIndex=0#/sell"})()');
   await sleep(4000);
   await until('document.querySelector("tr input[type=text]")', 'sell form', 30000);
   // The employer notice appears once per session, a moment after the form; Preview refuses until it is dismissed.

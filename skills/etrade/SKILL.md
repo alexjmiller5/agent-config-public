@@ -62,7 +62,8 @@ Done when the open order in the list matches the agreement.
 
 ## Gotchas
 
-- The longest term is **Good for 60 Days**. A longer hold needs a renewal task
+- The longest term is **Good for 60 Days**. The order list labels it
+  Good Until Cancelled. A longer hold needs a renewal task
   before day 60.
 - The employer can show a notice once per session. Preview fails with "Please
   accept all required Messages from your Company" until it's dismissed. The
