@@ -56,11 +56,18 @@ connect and after reconnect because events are not replayed.
 Preflight the actual JSON payload with
 `public --json order preflight-single --file order.json`. Review the account,
 side, symbol, size, price limit, session, time in force, maximum cost, and any
-tax-lot IDs with the user. For the cash-only ETF workflow use regular-session
-limit orders and send `useMargin: false`. Use current broker quotes and
+tax-lot IDs with the user. For a cash-only ETF buy of a set number of shares
+use a regular-session limit order and send `useMargin: false`. Use current broker quotes and
 budget against settled cash after open orders and fees. Preflight does not
 place a trade or guarantee broker acceptance. Keep private payloads in a
 private operational location.
+
+**To invest a whole cash balance in an ETF, order by dollar amount:**
+`orderType: MARKET`, `amount: "<all settled cash>"`, `timeInForce: DAY`,
+`useMargin: false`, no `quantity`, during regular hours. It buys fractions and
+leaves $0. A share count sized from a limit price leaves cash behind whenever
+the fill beats the limit. Tell the user it has no price ceiling, and use a
+limit order when they want one, naming the cash it may leave.
 
 For equity sales targeting specific lots, use broker-returned
 `taxLotId` values and quantities in `taxLotMatchingInstructions` in both the

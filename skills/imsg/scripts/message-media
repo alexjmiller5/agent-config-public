@@ -1,0 +1,348 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.13"
+# dependencies = ["numpy", "pillow", "pillow-heif", "photoscript; sys_platform == 'darwin'"]
+# ///
+"""Find the photos and videos in a Messages store that are missing from Apple Photos, then import chosen ones.
+
+scan    reads any Messages folder (chat.db + Attachments, live or from a backup) and the Photos library, both
+        read-only. It writes OUT/manifest.json (one numbered entry per file: who, when, chat, status) and numbered
+        contact sheets OUT/sheet-<group>-<n>.jpg. Everything runs locally.
+import  adds the numbers you name to a Photos album, one file per call, journaled in OUT/imported.ndjson, so a
+        rerun resumes. Visible change: only run it on numbers the user approved.
+
+Status: have (in the library), trashed (only in Recently Deleted), shared (only in a shared album), repeat (same
+picture as another entry), unreadable, or new. New entries split into groups: photo, video, and saved (screenshots,
+GIFs, memes, cropped or shrunken photos: nothing in the file says a camera took it).
+"""
+
+import argparse
+import json
+import os
+import re
+import sqlite3
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from datetime import UTC, datetime
+from hashlib import sha256
+from io import BytesIO
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageOps
+from pillow_heif import register_heif_opener
+
+register_heif_opener()
+APPLE_EPOCH = 978307200
+SAME_PHOTO, SAME_VIDEO, SAME_REPEAT = 0.995, 0.985, 0.999
+LIBRARY = Path.home() / "Pictures/Photos Library.photoslibrary"
+
+
+def readonly(path):
+    return closing(sqlite3.connect(f"{Path(path).absolute().as_uri()}?mode=ro", uri=True))
+
+
+def sent_at(raw):
+    """Messages dates are seconds since 2001 in old stores and nanoseconds in current ones."""
+    seconds = raw / 1e9 if raw > 1e11 else raw
+    return datetime.fromtimestamp(seconds + APPLE_EPOCH, UTC).isoformat(timespec="seconds")
+
+
+def read_store(messages):
+    """One entry per photo or video attachment, oldest first. Stickers and link previews are left out."""
+    with readonly(messages / "chat.db") as db:
+        columns = {r[1] for r in db.execute("PRAGMA table_info(attachment)")}
+        skip = "".join(f" AND ifnull(a.{c}, 0) = 0" for c in ("is_sticker", "hide_attachment") if c in columns)
+        people = {}
+        for chat, handle in db.execute(
+            "SELECT j.chat_id, h.id FROM chat_handle_join j JOIN handle h ON h.ROWID = j.handle_id ORDER BY 1, 2"
+        ):
+            people.setdefault(chat, []).append(handle)
+        rows = db.execute(
+            f"""SELECT a.guid, a.filename, a.transfer_name, a.mime_type, m.date, m.is_from_me, h.id,
+                       c.ROWID, c.display_name
+                FROM attachment a
+                JOIN message_attachment_join aj ON aj.attachment_id = a.ROWID
+                JOIN message m ON m.ROWID = aj.message_id
+                LEFT JOIN handle h ON h.ROWID = m.handle_id
+                LEFT JOIN chat_message_join cj ON cj.message_id = m.ROWID
+                LEFT JOIN chat c ON c.ROWID = cj.chat_id
+                WHERE (a.mime_type LIKE 'image/%' OR a.mime_type LIKE 'video/%') AND a.filename IS NOT NULL
+                      AND a.filename NOT LIKE '%.pluginPayloadAttachment'{skip}
+                GROUP BY a.ROWID ORDER BY m.date, a.ROWID"""
+        ).fetchall()
+    out = []
+    for guid, filename, name, mime, date, mine, handle, chat, title in rows:
+        # A backup keeps the original Mac's absolute paths; everything after Messages/ is still right.
+        path = messages / filename.split("/Messages/", 1)[-1]
+        out.append(
+            {
+                "guid": guid,
+                "path": str(path),
+                "name": name or path.name,
+                "kind": mime.split("/")[0],
+                "sent_at": sent_at(date),
+                "from_me": bool(mine),
+                "sender": None if mine else handle,
+                "chat": title or None,
+                "people": people.get(chat, []),
+            }
+        )
+    return out
+
+
+def from_camera(entry):
+    """Senders often strip the camera tag, but a full-size 4:3 JPEG is still a camera's shape."""
+    short, long = sorted((entry["width"], entry["height"]))
+    return bool(entry["camera"]) or (entry["format"] == "JPEG" and short >= 960 and abs(long / short - 4 / 3) < 0.01)
+
+
+def shrink(image):
+    """32x32 brightness layout: survives resizing and recompression, knows nothing about content."""
+    return np.asarray(image.convert("L").resize((32, 32), Image.BOX), dtype=np.uint8).ravel()
+
+
+def inspect(entry):
+    """Fill size, camera and capture time; returns (vector, thumbnail), or (None, None) if undecodable."""
+    path = Path(entry["path"])
+    if not path.is_file():
+        entry["status"] = "missing"
+        return None, None
+    data = path.read_bytes()
+    entry["bytes"], entry["sha256"] = len(data), sha256(data).hexdigest()
+    try:
+        if entry["kind"] == "video":
+            probe = ["ffprobe", "-v", "error", "-show_entries", "format=duration:format_tags", "-of", "json", path]
+            info = json.loads(subprocess.run(probe, capture_output=True, check=True, timeout=60).stdout)["format"]
+            tags = info.get("tags", {})
+            entry["seconds"] = float(info.get("duration", 0))
+            entry["camera"] = tags.get("com.apple.quicktime.model")
+            entry["taken_at"] = tags.get("com.apple.quicktime.creationdate") or tags.get("creation_time")
+            frame = ["ffmpeg", "-v", "error", "-i", path, "-frames:v", "1", "-f", "image2pipe", "-c:v", "png", "-"]
+            data = subprocess.run(frame, capture_output=True, check=True, timeout=60).stdout
+        with Image.open(BytesIO(data)) as raw:
+            exif = raw.getexif()
+            if entry["kind"] == "image":
+                entry["camera"] = exif.get(0x0110)
+                entry["taken_at"] = exif.get_ifd(0x8769).get(0x9003)
+                entry["format"] = raw.format
+            image = ImageOps.exif_transpose(raw).convert("RGB")
+    except (OSError, ValueError, SyntaxError, KeyError, subprocess.SubprocessError, Image.DecompressionBombError):
+        entry["status"] = "unreadable"
+        return None, None
+    entry["width"], entry["height"] = image.size
+    vector = shrink(image)
+    image.thumbnail((200, 200))
+    return vector, image
+
+
+def normalize(vectors):
+    x = np.asarray(vectors, dtype=np.float32).reshape(-1, 1024)
+    x = x - x.mean(1, keepdims=True)
+    return x / (np.linalg.norm(x, axis=1, keepdims=True) + 1e-6)
+
+
+def read_library(library):
+    """(assets, vectors) for every library item with a local thumbnail."""
+    with readonly(library / "database/Photos.sqlite") as db:
+        assets = {
+            r[0]: {
+                "uuid": r[0],
+                "video": r[1] == 1,
+                "seconds": r[2] or 0,
+                "group": "trashed" if r[3] else "shared" if r[4] == 4 else "have",
+                "bytes": r[5],
+                "ratio": (r[6] or 0) / (r[7] or 1),
+            }
+            for r in db.execute(
+                """SELECT a.ZUUID, a.ZKIND, a.ZDURATION, a.ZTRASHEDSTATE, a.ZSAVEDASSETTYPE,
+                          b.ZORIGINALFILESIZE, a.ZWIDTH, a.ZHEIGHT
+                   FROM ZASSET a LEFT JOIN ZADDITIONALASSETATTRIBUTES b ON b.ZASSET = a.Z_PK"""
+            )
+        }
+    thumbs = {}
+    for top in ("resources/derivatives/masters", "scopes"):
+        for path in (library / top).rglob("*_4_5005_c.jpeg"):
+            if path.name[:36] in assets:
+                thumbs[path.name[:36]] = path
+
+    def load(path):
+        try:
+            with Image.open(path) as image:
+                image.draft("L", (128, 128))
+                return shrink(ImageOps.exif_transpose(image))
+        except OSError:
+            return None
+
+    with ThreadPoolExecutor() as pool:
+        loaded = list(zip(thumbs, pool.map(load, thumbs.values()), strict=True))
+    kept = [(assets[uuid], vector) for uuid, vector in loaded if vector is not None]
+    return [a for a, _ in kept], normalize([v for _, v in kept]), len(assets)
+
+
+def same_shape(a, b):
+    """Within 3 percent, either way up: library sizes are stored before rotation."""
+    return min(abs(a / b - 1), abs(a * b - 1)) < 0.03 if a and b else False
+
+
+def match(entry, vector, assets, vectors):
+    """Best library item showing the same picture, preferring one that is really in the library."""
+    video = entry["kind"] == "video"
+    floor = SAME_VIDEO if video else SAME_PHOTO
+    scores = vectors @ vector
+    order = {"have": 0, "shared": 1, "trashed": 2}
+    found = []
+    for i in np.flatnonzero(scores >= floor):
+        asset = assets[i]
+        if asset["video"] != video or (video and abs(asset["seconds"] - entry["seconds"]) > 1):
+            continue
+        if asset["bytes"] == entry["bytes"] or same_shape(asset["ratio"], entry["width"] / entry["height"]):
+            found.append((order[asset["group"]], -float(scores[i]), asset))
+    return min(found, key=lambda f: f[:2]) if found else None
+
+
+def classify(entries, vectors, assets, library_vectors):
+    """Set status on every readable entry. Among repeats the largest picture stays new."""
+    readable = [(e, v) for e, v in zip(entries, vectors, strict=True) if v is not None]
+    if not readable:
+        return
+    unit = normalize([v for _, v in readable])
+    kept, kept_units = [], []
+    for i in sorted(range(len(readable)), key=lambda i: (-readable[i][0]["width"], -readable[i][0]["bytes"], i)):
+        entry = readable[i][0]
+        found = match(entry, unit[i], assets, library_vectors) if len(assets) else None
+        if found:
+            entry["status"], entry["photos_uuid"], entry["score"] = found[2]["group"], found[2]["uuid"], -found[1]
+            continue
+        twin = next(
+            (
+                k
+                for k, u in zip(kept, kept_units, strict=True)
+                if k["sha256"] == entry["sha256"]
+                or (
+                    k["kind"] == entry["kind"]
+                    and float(u @ unit[i]) >= SAME_REPEAT
+                    and same_shape(k["width"] / k["height"], entry["width"] / entry["height"])
+                    and abs(k.get("seconds", 0) - entry.get("seconds", 0)) <= 1
+                )
+            ),
+            None,
+        )
+        if twin:
+            entry["status"], entry["repeat_of"] = "repeat", twin["guid"]
+            continue
+        entry["status"] = "new"
+        entry["group"] = "video" if entry["kind"] == "video" else "photo" if from_camera(entry) else "saved"
+        kept.append(entry)
+        kept_units.append(unit[i])
+
+
+def draw_sheets(entries, thumbs, out):
+    for group in ("photo", "video", "saved"):
+        chosen = [(e, thumbs[e["n"]]) for e in entries if e.get("group") == group]
+        for page in range(0, len(chosen), 96):
+            sheet = Image.new("RGB", (12 * 170, 8 * 190), "white")
+            draw = ImageDraw.Draw(sheet)
+            for slot, (entry, thumb) in enumerate(chosen[page : page + 96]):
+                x, y = slot % 12 * 170, slot // 12 * 190
+                small = ImageOps.contain(thumb, (164, 164))
+                sheet.paste(small, (x + 3, y + 20))
+                draw.text((x + 4, y + 2), f"{entry['n']}  {entry['sent_at'][:10]}", fill="black", font_size=14)
+            sheet.save(out / f"sheet-{group}-{page // 96 + 1:02}.jpg", quality=80)
+
+
+def scan(args):
+    entries = read_store(args.messages)
+    entries = [e for e in entries if (args.since or "") <= e["sent_at"] < (args.until or "9")]
+    args.out.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with ThreadPoolExecutor() as pool:
+        looked = list(pool.map(inspect, entries))
+    for n, entry in enumerate(entries, 1):
+        entry["n"] = n
+    assets, library_vectors, total = read_library(args.library)
+    classify(entries, [v for v, _ in looked], assets, library_vectors)
+    draw_sheets(entries, {e["n"]: t for e, (_, t) in zip(entries, looked, strict=True)}, args.out)
+    (args.out / "manifest.json").write_text(json.dumps(entries, indent=1))
+    counts = {}
+    for entry in entries:
+        key = f"new {entry['group']}" if entry["status"] == "new" else entry["status"]
+        counts[key] = counts.get(key, 0) + 1
+    print(json.dumps({"attachments": len(entries), "library_compared": f"{len(assets)} of {total}", **counts}))
+
+
+def parse_numbers(text):
+    """'3,8-10' -> {3, 8, 9, 10}"""
+    out = set()
+    for part in filter(None, re.split(r"[,\s]+", text)):
+        first, _, last = part.partition("-")
+        out |= set(range(int(first), int(last or first) + 1))
+    return out
+
+
+def import_media(args):
+    import photoscript
+
+    entries = json.loads((args.out / "manifest.json").read_text())
+    groups = set(args.groups.split(",")) if args.groups else set()
+    wanted, dropped = parse_numbers(args.numbers), parse_numbers(args.skip)
+    chosen = [e for e in entries if (e["n"] in wanted or e.get("group") in groups) and e["n"] not in dropped]
+    if stale := [e["n"] for e in chosen if e["status"] in ("missing", "unreadable")]:
+        sys.exit(f"message-media: no usable file for {stale}")
+    names = json.loads(args.names.read_text()) if args.names else {}
+    journal = args.out / "imported.ndjson"
+    done = {json.loads(line)["guid"] for line in journal.read_text().splitlines()} if journal.exists() else set()
+    library = photoscript.PhotosLibrary()
+    album = library.album(args.album) or library.create_album(args.album)
+    failed = 0
+    for entry in chosen:
+        if entry["guid"] in done:
+            continue
+        try:
+            photos = library.import_photos([entry["path"]], album=album, skip_duplicate_check=True)
+            if len(photos) != 1:
+                raise RuntimeError(f"Photos imported {len(photos)} items")
+            # Journal before the edits below: a failed edit must not import the file twice.
+            with journal.open("a") as f:
+                f.write(json.dumps({"n": entry["n"], "guid": entry["guid"], "uuid": photos[0].uuid}) + "\n")
+            photo = photos[0]
+            if not entry.get("taken_at"):
+                photo.date = datetime.fromisoformat(entry["sent_at"]).astimezone().replace(tzinfo=None)
+            photo.keywords = ["texted", *([entry["chat"]] if entry["chat"] else [])]
+            who = "me" if entry["from_me"] else names.get(entry["sender"], entry["sender"])
+            photo.description = f"Texted by {who}" + (f" in {entry['chat']}" if entry["chat"] else "")
+        except Exception as error:  # noqa: BLE001 - Photos hangs and refusals cost one file, never the run
+            failed += 1
+            print(f"FAILED {entry['n']}: {error!r}"[:300], file=sys.stderr, flush=True)
+            if failed >= 10:
+                sys.exit("message-media: 10 failures; check Photos, then rerun to resume")
+    count = len(journal.read_text().splitlines()) if journal.exists() else 0
+    print(json.dumps({"chosen": len(chosen), "imported_total": count, "failed": failed}))
+    sys.exit(bool(failed))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(required=True)
+    p = commands.add_parser("scan", help="compare a Messages store with Photos (read-only)")
+    p.add_argument("--messages", type=Path, default=Path.home() / "Library/Messages", help="folder holding chat.db")
+    p.add_argument("--library", type=Path, default=LIBRARY)
+    p.add_argument("--since", help="ISO date, inclusive (UTC)")
+    p.add_argument("--until", help="ISO date, exclusive (UTC)")
+    p.add_argument("--out", type=Path, required=True)
+    p.set_defaults(run=scan)
+    p = commands.add_parser("import", help="add chosen entries to Photos")
+    p.add_argument("--out", type=Path, required=True, help="folder a scan wrote")
+    p.add_argument("--album", required=True)
+    p.add_argument("--numbers", default="", help="entries to import: 3,8-10")
+    p.add_argument("--groups", help="whole new groups: photo,video,saved")
+    p.add_argument("--skip", default="", help="numbers to leave out")
+    p.add_argument("--names", type=Path, help="JSON {handle: name} for the caption; raw handles otherwise")
+    p.set_defaults(run=import_media)
+    args = parser.parse_args()
+    args.run(args)
+
+
+if __name__ == "__main__":
+    main()
