@@ -142,8 +142,7 @@ $S import --out DIR --album "Texted" --groups photo,video --skip 12,40-44 --name
    gets the time it was sent. Try three numbers first and check them in
    Photos. Rerun the same command to resume after a failure. Several
    `Photos imported 0 items` in a row mean Photos is stuck, often behind an
-   error sheet: quit and reopen it, then rerun. One file that keeps failing
-   goes in `--skip`; convert a copy with `sips` and import that.
+   error sheet: quit and reopen it, then rerun. Put a file that keeps failing in `--skip`.
 4. **Verify** with `uvx osxphotos query --album "Texted" --count` against
    `imported.ndjson`. For a backup, keep the original until iCloud has
    uploaded the imports.

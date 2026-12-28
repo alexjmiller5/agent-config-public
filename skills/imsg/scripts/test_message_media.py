@@ -62,11 +62,11 @@ class MessageMedia(unittest.TestCase):
         with sqlite3.connect(self.library / "database/Photos.sqlite") as db:
             db.executescript("""
                 CREATE TABLE ZASSET (Z_PK INTEGER PRIMARY KEY, ZUUID, ZKIND, ZDURATION, ZTRASHEDSTATE, ZSAVEDASSETTYPE,
-                                     ZWIDTH, ZHEIGHT);
-                CREATE TABLE ZADDITIONALASSETATTRIBUTES (ZASSET, ZORIGINALFILESIZE);
+                                     ZWIDTH, ZHEIGHT, ZADDEDDATE);
+                CREATE TABLE ZADDITIONALASSETATTRIBUTES (ZASSET, ZORIGINALFILESIZE, ZORIGINALFILENAME);
             """)
             for n, trashed, kind in ((1, 0, 6), (2, 1, 6), (3, 0, 4)):
-                db.execute("INSERT INTO ZASSET VALUES (?, ?, 0, 0, ?, ?, 640, 480)", (n, UUIDS[n], trashed, kind))
+                db.execute("INSERT INTO ZASSET VALUES (?, ?, 0, 0, ?, ?, 640, 480, 0)", (n, UUIDS[n], trashed, kind))
                 picture(n).resize((160, 120)).save(thumbs / f"{UUIDS[n]}_4_5005_c.jpeg")
         db.close()
 
@@ -161,7 +161,7 @@ class MessageMedia(unittest.TestCase):
         names = self.root / "names.json"
         names.write_text('{"+15550100": "Sam"}')
         command = ["import", "--out", self.out, "--album", "Texts", "--groups", "saved", "--skip", "2"]
-        with patch.dict(sys.modules, photoscript=module):
+        with patch.dict(sys.modules, photoscript=module), patch.object(mm.time, "sleep"):
             for _ in range(2):
                 with self.assertRaises(SystemExit) as stop:
                     self.run_main(*command, "--names", names)
@@ -169,6 +169,29 @@ class MessageMedia(unittest.TestCase):
         self.assertEqual([Path(p.path).name for p in photos], ["a.png", "c.png"])
         self.assertEqual(photos[0].date.astimezone(mm.UTC).isoformat(), "2016-11-05T00:53:20+00:00")
         self.assertEqual((photos[0].keywords, photos[0].description), (["texted", "Trip"], "Texted by Sam in Trip"))
+
+    def test_hidden_burst_frame_is_journaled_so_a_rerun_cannot_add_it_again(self):
+        self.attach("a.png", picture(40), mime="image/png")
+        self.attach("b.png", picture(41), mime="image/png")
+        size = self.scan()["a.png"]["bytes"]
+        with sqlite3.connect(self.library / "database/Photos.sqlite") as db:
+            db.execute("INSERT INTO ZASSET VALUES (9, 'late', 0, 0, 0, 6, 1, 1, ?)", (mm.time.time() - mm.APPLE_EPOCH,))
+            db.execute("INSERT INTO ZADDITIONALASSETATTRIBUTES VALUES (9, ?, 'a.png')", (size,))
+        db.close()
+        library = MagicMock()
+        library.import_photos.return_value = []
+        module = types.SimpleNamespace(PhotosLibrary=lambda: library)
+        command = ["import", "--out", self.out, "--library", self.library, "--album", "Texts", "--groups", "saved"]
+        with (
+            patch.dict(sys.modules, photoscript=module),
+            patch.object(mm.time, "sleep"),
+            patch("sys.stderr"),
+            self.assertRaises(SystemExit) as stop,
+        ):
+            self.run_main(*command)
+        self.assertTrue(stop.exception.code)  # b.png really failed
+        journal = [json.loads(line) for line in (self.out / "imported.ndjson").read_text().splitlines()]
+        self.assertEqual([(j["n"], j["uuid"]) for j in journal], [(1, "late")])
 
 
 if __name__ == "__main__":

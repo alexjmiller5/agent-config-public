@@ -22,6 +22,7 @@ import re
 import sqlite3
 import subprocess
 import sys
+import time
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from contextlib import closing
 from datetime import UTC, datetime
@@ -282,6 +283,22 @@ def parse_numbers(text):
     return out
 
 
+def added_anyway(library, entry, since):
+    """Photos hides a burst's extra frames and reports no import; a blind retry would then add the file again."""
+    for _ in range(3):
+        time.sleep(2)
+        with readonly(library / "database/Photos.sqlite") as db:
+            found = db.execute(
+                """SELECT a.ZUUID FROM ZASSET a JOIN ZADDITIONALASSETATTRIBUTES b ON b.ZASSET = a.Z_PK
+                   WHERE b.ZORIGINALFILESIZE = ? AND b.ZORIGINALFILENAME = ? AND a.ZADDEDDATE >= ?
+                         AND a.ZTRASHEDSTATE = 0""",
+                (entry["bytes"], Path(entry["path"]).name, since - APPLE_EPOCH - 1),
+            ).fetchone()
+        if found:
+            return found[0]
+    return None
+
+
 def import_media(args):
     import photoscript
 
@@ -301,7 +318,13 @@ def import_media(args):
         if entry["guid"] in done:
             continue
         try:
+            started = time.time()
             photos = library.import_photos([entry["path"]], album=album, skip_duplicate_check=True)
+            if not photos and (uuid := added_anyway(args.library, entry, started)):
+                with journal.open("a") as f:
+                    f.write(json.dumps({"n": entry["n"], "guid": entry["guid"], "uuid": uuid}) + "\n")
+                print(f"{entry['n']}: in the library, hidden in its burst; no caption", file=sys.stderr, flush=True)
+                continue
             if len(photos) != 1:
                 raise RuntimeError(f"Photos imported {len(photos)} items")
             # Journal before the edits below: a failed edit must not import the file twice.
@@ -336,6 +359,7 @@ def main():
     p = commands.add_parser("import", help="add chosen entries to Photos")
     p.add_argument("--out", type=Path, required=True, help="folder a scan wrote")
     p.add_argument("--album", required=True)
+    p.add_argument("--library", type=Path, default=LIBRARY, help="the library Photos has open")
     p.add_argument("--numbers", default="", help="entries to import: 3,8-10")
     p.add_argument("--groups", help="whole new groups: photo,video,saved")
     p.add_argument("--skip", default="", help="numbers to leave out")
