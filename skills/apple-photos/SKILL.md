@@ -118,6 +118,11 @@ an interactive y/N - pipe `echo y |`. Files land as `*_preview.jpeg` (or
 `.heic` without `--convert-to-jpeg`). Export selected photos by repeating
 `--uuid`, with `--filename "{uuid}"` for predictable names.
 
+## Photos people texted
+
+To bring photos and videos from Messages, or from an old Messages backup, into
+the library without duplicates, use `message-media` in the **imsg** skill.
+
 ## Writes: what to know
 
 - Write paths (`batch-edit`, `--add-to-album`, `import`, `timewarp`) go

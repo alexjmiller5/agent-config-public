@@ -1,6 +1,6 @@
 ---
 name: imsg
-description: Use when a task touches iMessages, SMS, texts, or texting on the user's Macs IN ANY WAY - reading or searching message history, "what did X say", listing chats, unread messages, watching for incoming messages, sending a text or attachment - or anything mentioning imsg, Messages.app, chat.db, "my texts", "my messages", or "text <person>". Load BEFORE any imsg command or chat.db query; raw SQL misses most modern message text.
+description: Use when a task touches iMessages, SMS, texts, or texting on the user's Macs IN ANY WAY - reading or searching message history, "what did X say", listing chats, unread messages, watching for incoming messages, sending a text or attachment, saving photos people texted to Apple Photos - or anything mentioning imsg, Messages.app, chat.db, "my texts", "my messages", or "text <person>". Load BEFORE any imsg command or chat.db query; raw SQL misses most modern message text.
 ---
 
 # imsg - iMessage/SMS from the shell
@@ -112,6 +112,43 @@ imsg watch --chat-id 42 --since-rowid N --json  # stream; message id = cursor
 - `--attachments` adds metadata; `--convert-attachments` converts CAF→M4A /
   GIF→PNG for model consumption.
 - `watch --since-rowid` is exclusive; without it, watch starts at newest.
+
+## Photos and videos people texted
+
+[scripts/message-media](scripts/message-media) finds the pictures and videos in
+a Messages store that are not in Apple Photos, and imports the ones the user
+wants. It works on the live store and on any backup folder holding `chat.db`
+and `Attachments/`. `imsg --db PATH` reads a backup's texts too, but shows
+every date in a pre-2017 store as 2001-01-01: those stores count seconds, not
+nanoseconds.
+
+```bash
+S=~/.claude/skills/imsg/scripts/message-media
+$S scan --out DIR                                   # live store; --since / --until narrow it
+$S scan --out DIR --messages /path/to/backup/Messages
+$S import --out DIR --album "Texted" --groups photo,video --skip 12,40-44 --names names.json
+```
+
+1. **Scan** is read-only and takes about 3 minutes against 100k library items.
+   It writes `manifest.json` (sender, chat, time, file, status) and numbered
+   contact sheets `sheet-<group>-NN.jpg`, 96 pictures each. Keep DIR private
+   and outside synced folders.
+2. **Look at every sheet.** `photo` is camera pictures and `video` is videos.
+   `saved` mixes screenshots, memes and GIFs with cropped or Snapchat photos
+   of real people: pick those out by number.
+3. **Import only what the user approved**, by group or number. Each item goes
+   in the album with the keyword `texted`, the group chat's name as a second
+   keyword, and a caption naming the sender. An item without a capture time
+   gets the time it was sent. Try three numbers first and check them in
+   Photos. Rerun the same command to resume after a failure.
+4. **Verify** with `uvx osxphotos query --album "Texted" --count` against
+   `imported.ndjson`. For a backup, keep the original until iCloud has
+   uploaded the imports.
+
+Matching compares brightness layout, so it survives resizing and
+recompression but not cropping or rotation: a cropped copy counts as new.
+Photos in the live store that `imsg` reports as `missing` are only in iCloud;
+open the conversation in Messages.app to download them first.
 
 ## Sending (guard applies)
 
