@@ -18,16 +18,16 @@ GIFs, memes, cropped or shrunken photos: nothing in the file says a camera took 
 
 import argparse
 import json
-import os
 import re
 import sqlite3
 import subprocess
 import sys
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from contextlib import closing
 from datetime import UTC, datetime
 from hashlib import sha256
 from io import BytesIO
+from multiprocessing import get_context
 from pathlib import Path
 
 import numpy as np
@@ -144,6 +144,14 @@ def normalize(vectors):
     return x / (np.linalg.norm(x, axis=1, keepdims=True) + 1e-6)
 
 
+def load_thumb(path):
+    try:
+        with Image.open(path) as image:
+            return shrink(ImageOps.exif_transpose(image))
+    except OSError:
+        return None
+
+
 def read_library(library):
     """(assets, vectors) for every library item with a local thumbnail."""
     with readonly(library / "database/Photos.sqlite") as db:
@@ -168,16 +176,9 @@ def read_library(library):
             if path.name[:36] in assets:
                 thumbs[path.name[:36]] = path
 
-    def load(path):
-        try:
-            with Image.open(path) as image:
-                image.draft("L", (128, 128))
-                return shrink(ImageOps.exif_transpose(image))
-        except OSError:
-            return None
-
-    with ThreadPoolExecutor() as pool:
-        loaded = list(zip(thumbs, pool.map(load, thumbs.values()), strict=True))
+    # Processes, because 100k small decodes in threads take minutes; fork, because this file has no importable name.
+    with ProcessPoolExecutor(mp_context=get_context("fork")) as pool:
+        loaded = list(zip(thumbs, pool.map(load_thumb, thumbs.values(), chunksize=500), strict=True))
     kept = [(assets[uuid], vector) for uuid, vector in loaded if vector is not None]
     return [a for a, _ in kept], normalize([v for _, v in kept]), len(assets)
 

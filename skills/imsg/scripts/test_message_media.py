@@ -24,6 +24,7 @@ from PIL import Image
 LOADER = importlib.machinery.SourceFileLoader("message_media", str(Path(__file__).with_name("message-media")))
 SPEC = importlib.util.spec_from_loader("message_media", LOADER)
 mm = importlib.util.module_from_spec(SPEC)
+sys.modules["message_media"] = mm  # the worker processes look functions up by module name
 LOADER.exec_module(mm)
 
 UUIDS = {n: f"{n:08d}-0000-0000-0000-000000000000" for n in range(1, 4)}

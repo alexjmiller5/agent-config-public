@@ -29,7 +29,10 @@ fetches; read it in the agent Chrome.
 
 ## Stage a stock plan sale
 
-The owner presses **Place Order**. Prepare everything up to that button.
+The owner decides on **Place Order**: they press it, or tell you to press it for
+the exact order you showed them. **E*TRADE rejects an order placed more than
+five minutes after staging**, so agree on the terms first and stage only when
+the owner is ready to act.
 
 1. Sign in on your own tab. A status of "already logged in" counts only when
    the tab's path is `/etx/hw/v2/accountshome`. An "Important account notice"
@@ -48,12 +51,14 @@ The owner presses **Place Order**. Prepare everything up to that button.
    Leave out `--limit` and `--term` for a market order. The script reloads the
    form, fills it, checks the share total, opens Preview and stops.
 4. Compare the printed preview with what was agreed: shares, price type, limit,
-   term, net proceeds. Say how to reach the tab, and leave it open.
-5. After the owner places it, read the order in `#/myAccount/orders` and record
-   the price, shares and expiry. An unfinished preview is not an order.
+   term, net proceeds. If the owner is pressing the button, tell them how to
+   reach the tab and that it lasts five minutes. If they told you to place this
+   exact order, press **Place Order** once.
+5. Reload `#/myAccount/orders` and find the open order, even when the owner says
+   it's placed: an expired preview fails with only a banner on the page. Record
+   the price, shares and expiry. Check this list before any second attempt.
 
-Done when the open order matches the agreement, or the owner has the preview
-in front of them and knows it isn't placed yet.
+Done when the open order in the list matches the agreement.
 
 ## Gotchas
 
