@@ -140,15 +140,19 @@ $S import --out DIR --album "Texted" --groups photo,video --skip 12,40-44 --name
    in the album with the keyword `texted`, the group chat's name as a second
    keyword, and a caption naming the sender. An item without a capture time
    gets the time it was sent. Try three numbers first and check them in
-   Photos. Rerun the same command to resume after a failure.
+   Photos. Rerun the same command to resume after a failure. Several
+   `Photos imported 0 items` in a row mean Photos is stuck, often behind an
+   error sheet: quit and reopen it, then rerun. One file that keeps failing
+   goes in `--skip`; convert a copy with `sips` and import that.
 4. **Verify** with `uvx osxphotos query --album "Texted" --count` against
    `imported.ndjson`. For a backup, keep the original until iCloud has
    uploaded the imports.
 
 Matching compares brightness layout, so it survives resizing and
 recompression but not cropping or rotation: a cropped copy counts as new.
-Photos in the live store that `imsg` reports as `missing` are only in iCloud;
-open the conversation in Messages.app to download them first.
+Entries with status `missing` have no file on this Mac. With Messages in
+iCloud that can be most of the live store: open the conversation in
+Messages.app to download them, or scan on a Mac that has them.
 
 ## Sending (guard applies)
 
