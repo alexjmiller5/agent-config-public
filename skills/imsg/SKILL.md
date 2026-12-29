@@ -108,6 +108,9 @@ imsg watch --chat-id 42 --since-rowid N --json  # stream; message id = cursor
   **Zero search hits is not proof a contact doesn't exist.**
 - `id` (chat.db rowid) is the stable per-machine handle - prefer `--chat-id`
   everywhere; `guid`/`identifier` are the portable forms.
+- Commands search only the live store. When a question may predate its oldest
+  message, check the user's data notes or skill (`data`, if installed) for an
+  older store and repeat the read with `--db PATH`. Chat ids differ per store.
 - `--start` inclusive, `--end` exclusive, ISO8601.
 - `--attachments` adds metadata; `--convert-attachments` converts CAF→M4A /
   GIF→PNG for model consumption.
