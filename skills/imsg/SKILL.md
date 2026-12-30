@@ -60,7 +60,8 @@ Resolution rules:
 - Casual name with more than one plausible chat/handle match → show the
   candidates, never pick one. A `contains` match on "Mom" is not an identity.
 - Composing or paraphrasing the message yourself counts as new content -
-  confirm the wording even when the recipient is unambiguous.
+  confirm the wording even when the recipient is unambiguous. Write it with
+  the user's `voice` skill, if available.
 - No existing chat with the handle → always confirm before creating one.
 - Headless contexts (cron, launchd, hooks - nobody to ask): send only what
   the job's own spec pins down verbatim, recipient and text. Otherwise

@@ -61,7 +61,8 @@ A send is outward-facing and irreversible. Both conditions must hold:
 
 Resolution rules: a casual name matching more than one chat → show the
 candidates, never pick one. Composing or paraphrasing the message yourself
-counts as new content - confirm the wording. Headless contexts (cron, hooks)
+counts as new content - write it with the user's `voice` skill, if available,
+and confirm the wording. Headless contexts (cron, hooks)
 send only what the job's spec pins down verbatim; otherwise report instead.
 Batches: confirm the full list once, before the first send; never loop
 sends of improvised content.
