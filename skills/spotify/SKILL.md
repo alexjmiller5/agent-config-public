@@ -1,6 +1,6 @@
 ---
 name: spotify
-description: Use when controlling Spotify from the terminal or scripts on the user's Macs - play/pause/skip, search-and-play, playlists, liking tracks, current-track info, transferring playback between devices, or anything involving the spotify_player CLI/TUI.
+description: Use when controlling Spotify from the terminal or scripts on the user's Macs - play/pause/skip, search-and-play, playlists, liking tracks, current-track info, transferring playback between devices, finding or matching a song or a certain version of it on Spotify, or anything involving the spotify_player CLI/TUI.
 ---
 
 # Spotify (spotify_player)
@@ -50,6 +50,28 @@ load it for where this machine keeps them and how a re-login is saved.
 - `like` = like current track · `lyrics` = current track's lyrics ·
   `playback volume 80` · playlist CRUD under `spotify_player playlist`.
 - Config: `~/.config/spotify-player/app.toml`; one-off override: `-o key=value`.
+
+## Finding a song or version
+
+**ALWAYS search the web player too before saying a song or version is not on
+Spotify.** API and CLI search miss songs that are there. In a signed-in
+browser (`chrome-control`):
+
+1. Open `https://open.spotify.com/search/<title artist>/tracks`. It also
+   lists music videos, which API search leaves out.
+2. Open the album, single or soundtrack the song came from
+   (`/search/<album>/albums`), then the artist's `/artist/<id>/discography/all`.
+   Songs greyed out in the user's country appear only there, never in search,
+   and without a link; the album's API track list gives their IDs.
+3. Match title, artist and length. Say when a match is a video or greyed out
+   (it can be liked but not played).
+
+Go one page at a time. Rows that stay empty mean requests came too fast:
+wait a minute. The signed-in browser mirrors what is playing on the user's
+other devices, so never touch its playback controls.
+
+Do not scan whole artist catalogs through the API: a burst of album requests
+can lock the developer app out for half a day.
 
 ## Daemon mode on macOS
 
