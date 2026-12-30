@@ -20,7 +20,7 @@ asking.
 ## Delivery - always Iconify
 
 ```
-https://api.iconify.design/{prefix}:{name}.svg?color=%23{hex}
+https://api.iconify.design/{prefix}/{name}.svg?color=%23{hex}
 ```
 
 - Browse/search all sets at once: **icones.js.org** (slug shown is the
@@ -74,7 +74,7 @@ logos default to Iconify (`selfhst:`/`simple-icons:`) like everything else.
 Set via API as external URLs:
 
 ```json
-{"icon": {"type": "external", "external": {"url": "https://api.iconify.design/noto:broccoli.svg"}}}
+{"icon": {"type": "external", "external": {"url": "https://api.iconify.design/noto/broccoli.svg"}}}
 ```
 
 - Notion's own built-in icons are also URL-addressable -
