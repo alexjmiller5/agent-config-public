@@ -76,7 +76,7 @@ If no total qualifies, say **“No final total confirmed”**, then name the str
 
 ## Report
 
-Lead with the result, then only decision-relevant contenders. Use the host's configured report destination (e.g. Verdict when required); otherwise report in chat. Keep detailed screening/channel logs in task notes, not the headline.
+Lead with the result, then only decision-relevant contenders. Use the host's configured report destination (e.g. Cortex when required); otherwise report in chat. Keep detailed screening/channel logs in task notes, not the headline.
 
 ```text
 Best confirmed total: <amount, vendor, exact quantity/config, route> (FINAL TOTAL CONFIRMED)

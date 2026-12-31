@@ -1,12 +1,12 @@
 ---
-name: verdict
-description: Use BEFORE replying whenever the reply would ask the user for decisions or present a design, proposal or options (even in chat, even phrased as bullets), and for reports, findings or summaries longer than a few lines, long lists or tables, designs, mockups, screenshots, and data to approve or categorize. Also use when the user asks for a review page or link, follows up on an open Verdict directly in chat, or a Verdict review is open at the end of a session.
+name: cortex
+description: Use BEFORE replying whenever the reply would ask the user for decisions or present a design, proposal or options (even in chat, even phrased as bullets), and for reports, findings or summaries longer than a few lines, long lists or tables, designs, mockups, screenshots, and data to approve or categorize. Also use when the user asks for a review page or link, follows up on an open Cortex directly in chat, or a Cortex review is open at the end of a session.
 ---
 
-# Verdict: decisions and reports on a page
+# Cortex: decisions and reports on a page
 
-Verdict is the default channel from agent to person. The agent writes a page
-(Markdown or HTML), publishes it with the `verdict` CLI, sends the link, and
+Cortex is the default channel from agent to person. The agent writes a page
+(Markdown or HTML), publishes it with the `cortex` CLI, sends the link, and
 reads the answers back as JSON. The reviewer opens it on any device, picks
 answers, pins notes to any element, and presses Done (Got it on a page with
 nothing to answer). Any agent that can run a shell command can use it; the
@@ -24,67 +24,62 @@ CLI is the whole contract.
 The reviewer's time is the scarce resource: one page per decision batch or
 round, never one page per question. A new round gets a new page: follow-up
 questions, new evidence, what you applied and a substantive final report go
-through `verdict publish` with the new material and any unresolved items
+through `cortex publish` with the new material and any unresolved items
 that still need review. Keep a short link back when context matters. Do not
 make the person scroll past an earlier round or replace content they have
 already seen.
 
-Use `verdict update` only when the user explicitly asks to edit that existing
+Use `cortex update` only when the user explicitly asks to edit that existing
 page. Preserve its answers and notes; an explicit edit is not permission to
 append later rounds to it.
 
 ## Flow
 
 ```bash
-verdict publish report.md --task <task id>   # prints the URL; also a directory, or - for stdin
-verdict publish follow-up.md --task <task id> # a fresh page for the next round
-verdict wait <id>            # blocks until Done; prints the state JSON (exit 3 after 8 h)
-verdict show <id>            # read the state any time, e.g. when the user says "done" in chat
-verdict close <id>           # after acting on it; purged later by gc
-verdict gc                   # end of session: purge, kill orphan waits, list stale reviews
+cortex publish report.md --task <task id>   # prints the URL; also a directory, or - for stdin
+cortex publish follow-up.md --task <task id> # a fresh page for the next round
+cortex wait <id>            # blocks until Done; prints the state JSON (exit 3 after 8 h)
+cortex show <id>            # read the state any time, e.g. when the user says "done" in chat
+cortex close <id>           # after acting on it; purged later by gc
+cortex gc                   # end of session: purge, kill orphan waits, list stale reviews
 ```
 
 1. Write the page (contract below): a `.md` file, or a directory holding
    `index.md` (or `index.html`) with any screenshots next to it.
-2. `verdict publish` once for this round. The URL is stdout, `id: <id>` is stderr. Put the
+2. `cortex publish` once for this round. The URL is stdout, `id: <id>` is stderr. Put the
    link in chat on its own line THE MOMENT publish returns, plus on the task
    record's links if the workspace has one. Say what you need in one
    sentence; the page carries the detail. Several pages in flight? Send each
-   link as it publishes. Published twice by mistake? `verdict close` the
+   link as it publishes. Published twice by mistake? `cortex close` the
    extra right away.
-3. Read the wake line printed by the publish hook. `armed` and `reused`
-   identify the existing wake ID. `saved` with a worker warning means the
-   record is persisted and the service needs attention. Check
-   `agent-wake status --mine --json` or `agent-wake doctor`. If the hook did
-   not run or failed to save the record, run `agent-wake verdict <id>` from
-   the owning conversation. On resume, check Verdict and the conversation
-   before applying a recovered handoff. When a managed wake is handled,
-   record it with `agent-wake ack <wake-id>`. Where Agent Wake is
-   unavailable, use `verdict wait <id>` in the foreground if the review is
-   the next step. Otherwise continue independent work and check with
-   `verdict show <id>` when the reviewer says they are done.
+3. Nothing to arm: `cortex publish` records which conversation published.
+   When the reviewer finishes, that conversation gets a message naming the
+   page, and a closed one is reopened. If publish printed a hook warning, or
+   no delivery is set up, use `cortex wait <id>` in the foreground when the
+   review is the next step. Otherwise continue independent work and check
+   with `cortex show <id>` when the reviewer says they are done.
 4. Read the answers (shape below) and act on them. Close a review once it is
    resolved. If the reviewer follows up in chat and the next publish will
-   supersede an open review you own, run `verdict show <id>` to check for
+   supersede an open review you own, run `cortex show <id>` to check for
    on-page feedback. Carry forward any unresolved items that still need
-   review, then run `verdict close <id>` before publishing the replacement
+   review, then run `cortex close <id>` before publishing the replacement
    to keep superseded pages out of the active feed. This applies even if
    the reviewer skipped Done or the replacement is a revised version of the
    same page. Keep unrelated reviews open. An explicitly requested
-   `verdict update` under the same ID keeps that review available. Append
+   `cortex update` under the same ID keeps that review available. Append
    each new review URL to the existing task links.
 5. A substantive final report is a fresh page too: show what changed and its
    verification without copying the old questions. Its Done or Got it covers
    only that new report. Keep the session open while a requested decision or
    review remains. Do not create another page merely to acknowledge an
    unchanged report, and do not send repeated unchanged completion reports.
-6. `verdict gc` before the final message of any session that touched a
-   review. It kills orphan `verdict wait` processes on this machine, forgets
+6. `cortex gc` before the final message of any session that touched a
+   review. It kills orphan `cortex wait` processes on this machine, forgets
    dead waiters and lists stale reviews. A stale review you own is yours to
    finish or close; one you do not own is reported to the user, never
    closed.
 
-`verdict publish` also warns on stderr when stale reviews exist. Read the
+`cortex publish` also warns on stderr when stale reviews exist. Read the
 warning; do not suppress it.
 
 ## Page contract
@@ -187,9 +182,9 @@ ids.
 
 ## Cleanup rules
 
-- Every review you publish ends in `verdict close`, in this session or a
+- Every review you publish ends in `cortex close`, in this session or a
   later one you resume. Record the review id with the task.
-- `verdict wait` is foreground or killed; `gc` catches the rest, run it.
+- `cortex wait` is foreground or killed; `gc` catches the rest, run it.
 - The server stores the page and answers as files; nothing else is created.
   Do not keep copies of the answers in scratch files past the session.
 
@@ -197,8 +192,8 @@ ids.
 
 | Symptom | Meaning | Do |
 |---|---|---|
-| exit 5 `cannot reach the server` | `VERDICT_URL` unset or the server is down | first check whether the shell simply lacks `VERDICT_URL` (a session started before the variable was declared): read the server's public URL from the machine configuration and pass it explicitly (`VERDICT_URL=<url> verdict ...`); only when the server itself is unreachable tell the user in chat and report the outage |
+| exit 5 `cannot reach the server` | `CORTEX_URL` unset or the server is down | first check whether the shell simply lacks `CORTEX_URL` (a session started before the variable was declared): read the server's public URL from the machine configuration and pass it explicitly (`CORTEX_URL=<url> verdict ...`); only when the server itself is unreachable tell the user in chat and report the outage |
 | exit 1 `the server refused it` | bad input, e.g. a file name with a space | fix what the message names and publish again |
-| exit 3 from `wait` | 8 h without Done | `verdict show`; ask the user; leave the review open |
-| exit 4 | the review was purged or the id is wrong | `verdict list --all` |
+| exit 3 from `wait` | 8 h without Done | `cortex show`; ask the user; leave the review open |
+| exit 4 | the review was purged or the id is wrong | `cortex list --all` |
 | stale warning on publish | old reviews nobody finished | finish or close yours; report the others |

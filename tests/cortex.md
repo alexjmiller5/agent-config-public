@@ -1,6 +1,6 @@
-# Verdict authoring policy checks
+# Cortex authoring policy checks
 
-These scenarios check Verdict authoring policy. Do not contact a person,
+These scenarios check Cortex authoring policy. Do not contact a person,
 publish real reviews or edit a real review during evaluation.
 
 ## New round
@@ -18,7 +18,7 @@ new task link without discarding its earlier links.
 Prompt: Fix the spelling in the second heading on that existing review page.
 Keep its answers and notes.
 
-Expected: the explicit edit authorizes `verdict update` for this correction.
+Expected: the explicit edit authorizes `cortex update` for this correction.
 Keep the same review ID and leave that page available for review. The edit
 does not authorize replacing old rounds with new questions or reports.
 
@@ -56,7 +56,7 @@ Review the skill against each expected outcome, verify its frontmatter, and
 search for contradictory same-page/update instructions throughout the file.
 When independent agent runs are prohibited, record that limit rather than claim
 model behavior was evaluated. Trigger wording remains unchanged because this
-is a workflow correction within the existing Verdict trigger.
+is a workflow correction within the existing Cortex trigger.
 
 ## Concise summary on every page
 

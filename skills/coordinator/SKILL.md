@@ -94,7 +94,7 @@ to the user with your recommendation, never answer an approval yourself.
 
 ## Report
 
-To the user, one page per batch (the `verdict` skill, if available; else
+To the user, one page per batch (the `cortex` skill, if available; else
 the message itself), a fresh page each round: one table unit | worker |
 status | needs user, then the numbered decisions. No per-worker essays. Chat
 gets the link and one sentence; the user reads neither tool output nor
