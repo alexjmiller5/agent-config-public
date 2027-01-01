@@ -56,6 +56,8 @@ Local wins by one to two orders of magnitude while iterating. So:
 2. Before a long local build: at least 15 GB free, one build at a time on a
    shared host (its build lock), `COMPILATION_CACHE_ENABLE_CACHING=NO`, and
    delete your own products afterwards.
+   Check `xcrun simctl list devices booted` too: another session may be using
+   a booted simulator, so pick a different one through the environment variable.
 3. Ask the owner whether iteration is done. Only then dispatch the Ad Hoc
    workflow or push the release tag, and install from the CI artifact. Wait
    on the run with a waker if the environment has one (one API call every
