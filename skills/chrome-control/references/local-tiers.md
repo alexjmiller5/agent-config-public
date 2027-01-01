@@ -94,9 +94,16 @@ No prompts, fully scriptable, but **logged out**. For automation and cron.
 
 ```bash
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
-  --remote-debugging-port=9333 --user-data-dir=/tmp/chrome-dbg --no-first-run &
+  --remote-debugging-port=9333 --user-data-dir=/tmp/chrome-dbg --no-first-run \
+  --disable-extensions &
 curl -s localhost:9333/json/list | jq -r '.[] | select(.type=="page") | .url'
 ```
+
+**Every throwaway launch passes `--disable-extensions`**, test harnesses
+included. A fresh profile otherwise downloads each extension the machine's
+Chrome policy installs, and a Chrome killed mid-install leaves the downloads
+in the user temp folder (megabytes per launch; a test suite fills the disk).
+Playwright's launch already passes it; a hand-built command does not.
 
 Or let `chrome-devtools-mcp`'s CLI launch and manage the browser - it only
 ever drives its own logged-out one, never the user's profile:

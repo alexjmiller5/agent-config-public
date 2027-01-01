@@ -280,7 +280,7 @@ a PNG with headless Chrome - a short-lived process, not the user's browser:
 ```bash
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
   --headless --screenshot=/path/out.png --window-size=1400,1000 \
-  --hide-scrollbars --virtual-time-budget=6000 \
+  --hide-scrollbars --virtual-time-budget=6000 --disable-extensions \
   --user-data-dir="$(mktemp -d)" http://localhost:5173/
 ```
 
