@@ -57,6 +57,11 @@ for item in @list { ... }
 8. **File-typed form values are inexpressible in cherri v2.3** - dictionary items only support text/number/bool/array/dict, so a multipart file upload (`formRequest` with a file field) compiles to an empty form value that silently uploads nothing. The working structure is `WFItemType: 5` + `WFTokenAttachmentParameterState`; post-patch the compiled plist into that shape in your compile pipeline.
 9. **`embedFile()` resolves paths relative to cherri's CWD, not the source file** - run the compiler from the `.cherri` file's directory or asset references like `assets/foo.mp3` fail when compiling from the repo root. (`base64File` from the docs doesn't exist in cherri v2.3; the action is `embedFile`.)
 
+- To see exactly what an installed shortcut does, read
+  `~/Library/Shortcuts/Shortcuts.sqlite` (action plists in
+  `ZSHORTCUTACTIONS.ZDATA`). It gives the real action identifiers and embedded
+  files, and shows when a device still runs an old compile.
+
 ## References (complete cherrilang.org/language docs, local)
 
 Read the file matching the problem, per the table below.

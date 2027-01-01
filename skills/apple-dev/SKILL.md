@@ -83,6 +83,10 @@ dispatching a validation workflow, or pushing a tag. If the local build
 is blocked, resolve the local dependency or obtain an explicit exception
 from the owner before starting CI. CI then validates the approved change.
 
+When several agents build on one Mac, take turns:
+`until mkdir /tmp/native-build.lock 2>/dev/null; do sleep 20; done; trap "rmdir /tmp/native-build.lock" EXIT`.
+Do not use `lockf` on that path; the file it leaves blocks everyone.
+
 ## Personal Ad Hoc CI
 
 `ios-app` uses a manual `workflow_dispatch` signing workflow; ordinary
@@ -282,6 +286,17 @@ Installing an already signed IPA does not require a signing identity on the
 installer. Local signing needs an accessible signing keychain: a locked login
 keychain can cause `errSecInternalComponent` over SSH. Use the configured
 signing setup; CI uses its temporary keychain instead of a desktop session.
+
+Before UI changes go to a phone, run the real flow on a simulator and look at
+it. Capture frames in a loop from the host with
+`xcrun simctl io <udid> screenshot`: XCUITest's `tap()` returns after the screen
+settles and misses banners and short-lived sheets. Say so when something was
+only compiled.
+
+If the phone shows `unavailable`, the network probably isolates its clients, and
+`devicectl` cannot use a Tailscale address. Ask the owner: install page or
+cable. With the paired Mac asleep, the device ID is in the IPA's
+`embedded.mobileprovision` (`security cms -D -i`, `ProvisionedDevices`).
 
 ## Gotchas
 

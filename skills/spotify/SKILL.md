@@ -51,6 +51,10 @@ load it for where this machine keeps them and how a re-login is saved.
   `playback volume 80` · playlist CRUD under `spotify_player playlist`.
 - Config: `~/.config/spotify-player/app.toml`; one-off override: `-o key=value`.
 
+The Web API ignores `"public": false` when creating or changing a playlist, and
+still answers success. Create a private playlist with
+`spotify_player playlist new`, or switch it in the app.
+
 ## Finding a song or version
 
 **ALWAYS search the web player too before saying a song or version is not on

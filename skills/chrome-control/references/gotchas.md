@@ -36,3 +36,15 @@
    `TERMINATED` (`chrome://extensions-internals`, `registry_status`); from a
    `chrome://extensions/` tab of your own, evaluate
    `chrome.developerPrivate.reload("<ext id>", {failQuietly: true}, cb)`.
+
+## Testing an unpacked extension
+
+Branded Chrome ignores `--load-extension`. Start a separate Chrome with
+`--headless=new --user-data-dir=<scratch> --remote-debugging-pipe --remote-debugging-port=<free> --enable-unsafe-extension-debugging`
+and pipes on fds 3 and 4. Write
+`{"id":1,"method":"Extensions.loadUnpacked","params":{"path":"<dir>"}}` plus a NUL
+byte to fd 3 and read the extension ID from fd 4. Then open
+`chrome-extension://<id>/<page>.html` with `PUT /json/new?<url>` and drive
+`chrome.*` from that page; `cdp-eval.mjs` does not reach the service worker.
+Optional host permissions need a real click, so test a copy whose manifest
+grants them.

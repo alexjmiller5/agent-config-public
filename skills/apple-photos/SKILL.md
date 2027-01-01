@@ -149,6 +149,11 @@ the library without duplicates, use `message-media` in the **imsg** skill.
   query options. `--undo` reverts the last batch-edit (not album adds).
 - Always `--dry-run` first on any write against many photos.
 - Reads need Full Disk Access on the invoking terminal.
+- **Importing thousands of files:** put them in folders and use `--walk`, since a
+  long argument list fails. Use hard links; symlinks are refused. Photos hangs
+  now and then and osxphotos restarts it, so only a stalled count is a failure.
+  Retry with `--skip-dups`, then compare names by querying the album. Photos
+  cannot hold audio-only `.mp4` files.
 
 ## Python API (for anything beyond one-liners)
 

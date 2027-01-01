@@ -58,6 +58,13 @@ a twenty-minute scrape costs more than the handoff.
   Record the returned block and the worker's native conversation identity.
   Verify acceptance through the native agent runtime. Keep ambiguous
   launches pending and reconcile before retrying.
+- The harness allows 20 subagents at once per session, counting helpers that
+  subagents start. Cap helpers in every prompt and start implementers before
+  read-heavy reviewers. Resume an agent stopped by a usage limit with a message;
+  it keeps its context.
+- Workers never message agents of another batch. Work needed from another
+  batch becomes a task under the owning project, and shared features ship as a
+  released version.
 
 ## The spec
 

@@ -266,6 +266,10 @@ Dialogs that ask for an **admin password** accept `keystroke` into the
 field, but that means the password transits the shell: only with the user's
 explicit say-so, never cached.
 
+**"Your system has run out of application memory"** pauses apps, and they stay
+paused and unreadable after memory frees up. The window belongs to
+`loginwindow`. Select each paused row, click Resume, then close it.
+
 ## Tier 2: Peekaboo
 
 When Tier 1 gets clumsy (deep trees, many round-trips, apps that need

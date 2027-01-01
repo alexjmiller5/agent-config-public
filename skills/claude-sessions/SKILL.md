@@ -74,3 +74,8 @@ Only `Write` calls carry full content. `Edit` calls carry
 ever edited cannot be reconstructed whole.
 
 Schema details and older-session field locations: `references/session_file_format.md`.
+
+**Recover a lost scratch file.** A reboot empties every session scratchpad under
+`/private/tmp`, and periodic cleanup takes files a few days old. The transcript
+survives: find the file name in it, pull the tool call that made the file, and
+run that again.

@@ -23,6 +23,9 @@ Use the official `posthog-cli api` through the installed PATH command.
    same variables and check the returned `id`. Zero events in a project that
    should have traffic usually means the wrong project was read.
 
+To check that events arrive, use a browser profile without extensions: ad
+blockers stop the capture request. Allow one or two minutes before querying.
+
 ## Upstream workflow skills
 
 Check `posthog-cli api skill list --json` for relevant workflows. A packaged

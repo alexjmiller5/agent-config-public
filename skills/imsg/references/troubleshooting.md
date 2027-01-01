@@ -106,6 +106,14 @@ operation as best you can, then restart the supervised `imsg rpc` child to
 clear the process-local mutation-lane poison. Do not repeatedly submit the
 same send to the blocked child.
 
+`imsg send` prints `sent` even when delivery fails: check `is_sent` and `error` on
+the message. Error 33 means the iMessage account is signed out. If sign-in then
+fails with an unknown error and `ps -o lstart` shows `securityd` started after
+`identityservicesd`, run `killall identityservicesd imagent` and have the owner
+sign in again. Messages missed meanwhile do not backfill on that Mac.
+An AppleEvent timeout (-1712) usually means the consent dialog could not show,
+for example on a locked screen.
+
 ## `imsg watch` goes silent after a while
 
 macOS occasionally drops or coalesces filesystem events, especially after sleep/wake or under heavy I/O. Older versions of `imsg watch` could go silent in that window.

@@ -83,6 +83,12 @@ forward in the same ssh (`-R 5173:127.0.0.1:5173`, then open
 the user stepping away, runs its driver on the host (Tier 4 rules). Human
 steps (logins, CAPTCHAs) happen over Screen Sharing on the host, and stick.
 
+The agent Chrome is shared, so its restart is the owner's call. Never restart it
+while `lsof -iTCP:9222 -sTCP:ESTABLISHED` shows connections. If
+`curl -m 20 127.0.0.1:9222/json/version` hangs, only a restart helps. Load large
+test databases into a throwaway headless Chrome with its own port and profile,
+after checking free disk space and swap.
+
 ## Every session gets its own window + tab group (MANDATORY)
 
 Every tab you open lives in a window created for this session, inside a
