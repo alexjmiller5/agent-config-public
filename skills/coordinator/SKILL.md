@@ -110,6 +110,7 @@ files you leave behind.
 ## Finish
 
 Workers preserve their result, then close their own tabs after verified
-completion when nothing needs the user; a worker awaiting review stays open.
+completion when nothing needs the user; a worker awaiting a decision or a
+required review stays open. An unread final report does not hold a worker open.
 You close your tab last, after every task in the batch is closed or handed
 back with its reason.

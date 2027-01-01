@@ -71,8 +71,12 @@ cortex gc                   # end of session: purge, kill orphan waits, list sta
 5. A substantive final report is a fresh page too: show what changed and its
    verification without copying the old questions. Its Done or Got it covers
    only that new report. Keep the session open while a requested decision or
-   review remains. Do not create another page merely to acknowledge an
-   unchanged report, and do not send repeated unchanged completion reports.
+   review remains. If nothing does, end the session the way the workspace
+   defines; an unread report is no reason to wait. Never write on a page or
+   in chat that the tab or session can be closed. If one thing still needs
+   the reviewer after a final report, ask for it on its own fresh page. Do not create
+   another page merely to acknowledge an unchanged report, and do not send
+   repeated unchanged completion reports.
 6. `cortex gc` before the final message of any session that touched a
    review. It kills orphan `cortex wait` processes on this machine, forgets
    dead waiters and lists stale reviews. A stale review you own is yours to
