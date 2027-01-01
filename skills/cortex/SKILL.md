@@ -192,7 +192,7 @@ ids.
 
 | Symptom | Meaning | Do |
 |---|---|---|
-| exit 5 `cannot reach the server` | `CORTEX_URL` unset or the server is down | first check whether the shell simply lacks `CORTEX_URL` (a session started before the variable was declared): read the server's public URL from the machine configuration and pass it explicitly (`CORTEX_URL=<url> verdict ...`); only when the server itself is unreachable tell the user in chat and report the outage |
+| exit 5 `cannot reach the server` | `CORTEX_URL` unset or the server is down | first check whether the shell simply lacks `CORTEX_URL` (a session started before the variable was declared): read the server's public URL from the machine configuration and pass it explicitly (`CORTEX_URL=<url> cortex ...`); only when the server itself is unreachable tell the user in chat and report the outage |
 | exit 1 `the server refused it` | bad input, e.g. a file name with a space | fix what the message names and publish again |
 | exit 3 from `wait` | 8 h without Done | `cortex show`; ask the user; leave the review open |
 | exit 4 | the review was purged or the id is wrong | `cortex list --all` |
