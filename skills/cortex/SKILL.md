@@ -160,7 +160,7 @@ ids.
 
 ```json
 {"status": "done",
- "answers": {"prices": {"choice": "…", "defaulted": false}, "sources": {"choices": ["…", "…"], "defaulted": false}, "prices-note": {"text": "…"}},
+ "answers": {"prices": {"choice": "…", "picked_at": "…", "defaulted": false}, "sources": {"choices": ["…", "…"], "defaulted": false}, "prices-note": {"text": "…"}},
  "comments": [{"item": "prices", "selector": "…", "snippet": "…", "text": "…", "at": "…"}],
  "general": "…"}
 ```
@@ -181,6 +181,9 @@ ids.
   text of the element they tapped. Treat comments as instructions about that
   part of the page; they override the choice on the same item. Acknowledge
   each one in the applied report.
+- A new edit on a done or closed page reopens it, for example one made offline
+  that arrives later, so read a reopened review again. Text changed on two
+  devices holds both versions, one paragraph after the other.
 - `status` `open` after `show` means not finished: do not apply partial
   answers unless the user says so.
 
